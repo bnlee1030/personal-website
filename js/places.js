@@ -17,13 +17,14 @@
     if (!box || box.dataset.drawn) return;
     box.dataset.drawn = "1";
     const m = await loadWorld();
-    let land = "", ink = "", dots = "";
+    let land = "", ink = "", lines = "", dots = "";
     for (const c of m.countries) {
       const v = visited.get(c.id);
       const attrs = `d="${c.d}" data-id="${esc(c.id)}" data-name="${esc(v ? v.name : c.name)}"`;
-      if (!v) { land += `<path ${attrs}/>`; continue; }
+      if (!v) { land += `<path d="${c.d}"/>`; continue; } // not visited: no name, no hover
       const trip = tripFor(c.id);
       ink += `<path ${attrs}${trip ? ' class="has-trip"' : ""}/>`;
+      lines += `<path d="${c.d}"/>`;
       if (c.size < SMALL) {
         const [x, y] = c.c;
         dots += `<g class="dot${trip ? " has-trip" : ""}" data-id="${esc(c.id)}" data-name="${esc(v.name)}">` +
@@ -38,18 +39,16 @@
             <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
             <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
           </filter>
-          <filter id="map-wash" x="-5%" y="-5%" width="110%" height="110%">
-            <feTurbulence type="fractalNoise" baseFrequency=".06 .09" numOctaves="3" seed="9" result="n"/>
-            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.45 1.1" result="a"/>
-            <feComposite in="SourceGraphic" in2="a" operator="in" result="t"/>
-            <feGaussianBlur in="t" stdDeviation=".5" result="b"/>
-            <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="2" result="g"/>
-            <feDisplacementMap in="b" in2="g" scale="1.4"/>
+          <filter id="map-wash" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".08 .12" numOctaves="3" seed="9" result="n"/>
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.3 1.08" result="a"/>
+            <feComposite in="SourceGraphic" in2="a" operator="in"/>
           </filter>
         </defs>
         <path class="map__sphere" d="${m.outline}"/>
         <g class="map__land" filter="url(#map-brush)">${land}</g>
         <g class="map__ink" filter="url(#map-wash)">${ink}</g>
+        <g class="map__lines">${lines}</g>
         <g class="map__dots">${dots}</g>
       </svg>
       <a class="map__tip" hidden></a>`;
