@@ -454,3 +454,57 @@ body[data-view="section"] .mark::before {
   background: linear-gradient(rgba(var(--wash), .97) 55%, rgba(var(--wash), 0));
   pointer-events: none;
 }
+
+/* --- Blog: Places map ------------------------------------------- */
+.section--blog .eyebrow { margin-top: 8px; }
+.count { margin: 2px 0 0; font-family: var(--display); font-size: 20px; color: var(--ink-soft); }
+.count b { font-size: 34px; font-weight: 500; color: var(--ink); margin-right: 6px; }
+.map {
+  position: relative; margin: 22px -48px 8px; min-height: 120px;
+  color: var(--ink);
+}
+.map svg { display: block; width: 100%; height: auto; overflow: visible; animation: map-in 1s ease both; }
+@keyframes map-in { from { opacity: 0; } }
+.map__sphere { fill: none; stroke: var(--ink-faint); stroke-width: .6; opacity: .55; }
+.map__land path { fill: currentColor; fill-opacity: .06; stroke: var(--ink-faint); stroke-width: .45; transition: fill-opacity .2s ease; }
+.map__land path.is-hot { fill-opacity: .16; }
+.map__ink { opacity: .8; }
+.map__ink path { fill: currentColor; stroke: currentColor; stroke-width: .6; transition: opacity .2s ease; }
+.map__ink path.is-hot { opacity: .72; }
+.map__ink .has-trip, .map__dots .has-trip { cursor: pointer; }
+.dot__hit { fill: transparent; }
+.dot__ring { fill: none; stroke: currentColor; stroke-width: .7; opacity: .45; }
+.dot__ink { fill: currentColor; opacity: .85; }
+.map__dots .is-hot .dot__ring { opacity: .9; }
+.map__tip {
+  position: absolute; z-index: 2; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+  padding: 3px 12px; white-space: nowrap;
+  font-family: var(--display); font-style: italic; font-size: 17px; color: var(--ink-soft);
+  text-decoration: none;
+  background: rgba(var(--wash), .94); border: 1px solid var(--ink-faint); border-radius: 999px;
+}
+.map__tip.is-visited { color: var(--ink); }
+.map__tip[href] { pointer-events: auto; }
+.map__tip span { color: var(--seal); }
+@media (hover: none) { .map__tip { pointer-events: auto; } }
+
+.places-list { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: 16.5px; }
+.places-list dt {
+  font-family: var(--display); text-transform: uppercase; letter-spacing: .14em;
+  font-size: 12.5px; font-weight: 600; color: var(--ink-soft); padding-top: 4px;
+}
+.places-list dd { margin: 0; }
+
+/* a trip page */
+.eyebrow a { text-decoration: none; }
+.trip__meta { margin: -10px 0 18px; font-size: 15px; color: var(--ink-soft); }
+.trip__photo { margin: 28px 0; }
+.trip__photo img { width: 100%; height: auto; border-radius: 2px; }
+.trip__photo figcaption { margin-top: 6px; font-size: 14px; color: var(--ink-soft); font-style: italic; }
+
+@media (max-width: 560px) {
+  .map { margin: 18px -12px 6px; }
+  .places-list { grid-template-columns: 1fr; gap: 2px; }
+  .places-list dd { margin-bottom: 10px; }
+}

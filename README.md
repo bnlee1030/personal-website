@@ -48,6 +48,14 @@ If a fish changes size, copy the new numbers from `assets/fish.json` into that f
 
 When a fish swims off (or back), `js/swim.js` redraws it with WebGL and bends it along its backbone: a wave runs from head to tail, widest at the tail, and the front fins row. Each fish's backbone is a list of points in `SPINES` in `js/pond.js`. Without WebGL, the fish simply glides.
 
+## Places (Blog page)
+
+The Blog page opens with an ink-wash world map of the countries visited.
+
+- **Add a country:** add a line to `visited` in `js/places-data.js` (its ISO number, name and region). The map, the count and the list all update from that one line. Tiny places (Hong Kong, Aruba) automatically get an ink dot so they're visible.
+- **Add a trip page:** add an entry to `trips` in the same file (there's a commented example). Its countries become clickable on the map and in the list, and the trip gets a page at `#/trip/<slug>`. Put photos in `assets/trips/<slug>/`.
+- **Country shapes:** `assets/world.json`, built from Natural Earth data by `tools/map/build-map.mjs` (`npm install --prefix tools/map && node tools/map/build-map.mjs`). Only needed if the map's look or projection changes.
+
 ## Evening
 
 From 7pm to 6am (the visitor's own clock) the pond is moonlit: the painting is dimmed and cooled and the text turns light. Add `?mode=evening` or `?mode=day` to the address to see either look at any time.

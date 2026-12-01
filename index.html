@@ -106,11 +106,21 @@
       </ul>
     </article>
 
-    <article class="section" data-route="blog" hidden>
+    <article class="section section--blog" data-route="blog" hidden>
       <div class="section__fish"><img src="assets/fish-blog.webp" alt=""></div>
       <h1>Blog</h1>
+
+      <p class="eyebrow">Places</p>
+      <p class="count"><b id="places-count"></b> countries visited so far</p>
+      <div class="map" id="map" role="img" aria-label="World map of the countries I’ve visited, listed below"></div>
+      <dl class="places-list" id="places-list"></dl>
+
+      <h2>Writing</h2>
       <p class="soon">Coming soon.</p>
     </article>
+
+    <!-- a single trip; filled in by js/places.js from js/places-data.js -->
+    <article class="section" data-route="trip" hidden></article>
 
     <article class="section" data-route="music" hidden>
       <div class="section__fish"><img src="assets/fish-music.webp" alt=""></div>
@@ -200,6 +210,8 @@
     <a class="back" href="#/">Back</a>
   </div>
 
+  <script src="js/places-data.js"></script>
+  <script src="js/places.js"></script>
   <script src="js/swim.js"></script>
   <script src="js/pond.js"></script>
 </body>

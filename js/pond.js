@@ -3,7 +3,7 @@
   const W = 1922, H = 1381;                    // painting size in px
   const FISH_BOX = { x0: 100, y0: 280, x1: 1680, y1: 1170 }; // area that must stay visible
   const SECTION_BG = {                         // which part of the pond each section shows
-    about: "8% 62%", blog: "30% 18%", music: "96% 22%", professional: "45% 100%",
+    about: "8% 62%", blog: "55% 52%", music: "96% 22%", professional: "45% 100%",
   };
   const SITE_TITLE = document.title;
 
@@ -345,9 +345,13 @@
   /* ---------- views ---------- */
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let current = null; // null = pond, else section name
+  let parentOf = null; // for a page inside a section (a trip), that section
+  const backLink = document.querySelector(".back");
   let leftBy = null;  // fish that swam off
 
-  async function showSection(name, animate) {
+  // name: which fish/section; page: which article to show (defaults to the
+  // section's own); sub: extra detail, e.g. the trip slug for a trip page
+  async function showSection(name, animate, page = name, sub = "") {
     const f = fish[name];
     busy = true;
     cursor = null; setTargets(); kick();
@@ -365,8 +369,11 @@
       if (current !== null) { shore.classList.remove("shown"); await wait(350); }
     }
 
-    sections.forEach((s) => (s.hidden = s.dataset.route !== name));
-    const sec = sections.find((s) => s.dataset.route === name);
+    // let other scripts fill the page in before it appears (js/places.js)
+    document.dispatchEvent(new CustomEvent("section:show", { detail: { name, page, sub } }));
+    sections.forEach((s) => (s.hidden = s.dataset.route !== page));
+    const sec = sections.find((s) => s.dataset.route === page);
+    backLink.href = page === name ? "#/" : `#/${name}`;
     const dir = screenHeading(f);
     sec.style.setProperty("--in", f.hx > 0 ? -1 : 1);
     shoreBg.style.setProperty("--bgpos", SECTION_BG[name] || "50% 50%");
@@ -379,8 +386,9 @@
     body.dataset.view = "section";
     body.classList.remove("leaving");
     light(null);
-    current = name;
-    const label = fish[name].el.getAttribute("aria-label");
+    current = page === name ? name : `${page}/${sub}`;
+    parentOf = page === name ? null : name;
+    const label = sec.dataset.title || fish[name].el.getAttribute("aria-label");
     document.title = `${label} · ${SITE_TITLE}`;
     const h1 = sec.querySelector("h1");
     h1.tabIndex = -1; h1.focus({ preventScroll: true });
@@ -406,12 +414,14 @@
 
   function route(animate) {
     const name = location.hash.replace(/^#\/?/, "");
+    const trip = name.match(/^trip\/([\w-]+)$/);
     if (fish[name]) showSection(name, animate);
+    else if (trip) showSection("blog", animate, "trip", trip[1]);
     else showPond(animate);
   }
   addEventListener("hashchange", () => route(true));
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && current !== null) location.hash = "#/";
+    if (e.key === "Escape" && current !== null) location.hash = parentOf ? `#/${parentOf}` : "#/";
   });
   route(false);
 })();

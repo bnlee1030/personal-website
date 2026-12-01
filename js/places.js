@@ -1,0 +1,147 @@
+/* Places: the ink-wash world map and trip pages on the Blog section.
+   Data lives in js/places-data.js; country shapes in assets/world.json
+   (built by tools/map/build-map.mjs). */
+(() => {
+  const P = window.PLACES || { visited: [], trips: [], REGION_ORDER: [] };
+  const visited = new Map(P.visited.map((v) => [v.id, v]));
+  const tripFor = (id) => P.trips.find((t) => (t.countries || []).includes(id));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const SMALL = 6; // a visited place narrower than this (map px) also gets an ink dot
+
+  let world = null;
+  const loadWorld = () => (world ||= fetch("assets/world.json").then((r) => r.json()));
+
+  /* ---------- the map ---------- */
+  async function drawMap() {
+    const box = document.getElementById("map");
+    if (!box || box.dataset.drawn) return;
+    box.dataset.drawn = "1";
+    const m = await loadWorld();
+    let land = "", ink = "", dots = "";
+    for (const c of m.countries) {
+      const v = visited.get(c.id);
+      const attrs = `d="${c.d}" data-id="${esc(c.id)}" data-name="${esc(v ? v.name : c.name)}"`;
+      if (!v) { land += `<path ${attrs}/>`; continue; }
+      const trip = tripFor(c.id);
+      ink += `<path ${attrs}${trip ? ' class="has-trip"' : ""}/>`;
+      if (c.size < SMALL) {
+        const [x, y] = c.c;
+        dots += `<g class="dot${trip ? " has-trip" : ""}" data-id="${esc(c.id)}" data-name="${esc(v.name)}">` +
+                `<circle class="dot__hit" cx="${x}" cy="${y}" r="9"/><circle class="dot__ring" cx="${x}" cy="${y}" r="5"/>` +
+                `<circle class="dot__ink" cx="${x}" cy="${y}" r="2.6"/></g>`;
+      }
+    }
+    box.innerHTML = `
+      <svg viewBox="0 0 ${m.W} ${m.H}" aria-hidden="true">
+        <defs>
+          <filter id="map-brush" x="-2%" y="-2%" width="104%" height="104%">
+            <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+          </filter>
+          <filter id="map-wash" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency=".06 .09" numOctaves="3" seed="9" result="n"/>
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.45 1.1" result="a"/>
+            <feComposite in="SourceGraphic" in2="a" operator="in" result="t"/>
+            <feGaussianBlur in="t" stdDeviation=".5" result="b"/>
+            <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="2" result="g"/>
+            <feDisplacementMap in="b" in2="g" scale="1.4"/>
+          </filter>
+        </defs>
+        <path class="map__sphere" d="${m.outline}"/>
+        <g class="map__land" filter="url(#map-brush)">${land}</g>
+        <g class="map__ink" filter="url(#map-wash)">${ink}</g>
+        <g class="map__dots">${dots}</g>
+      </svg>
+      <a class="map__tip" hidden></a>`;
+    wireMap(box);
+  }
+
+  function wireMap(box) {
+    const svg = box.querySelector("svg"), tip = box.querySelector(".map__tip");
+    let shownId = null, lastPointer = "mouse";
+    svg.addEventListener("pointerdown", (e) => (lastPointer = e.pointerType));
+    const show = (el, e) => {
+      const id = el.dataset.id, trip = tripFor(id);
+      const r = box.getBoundingClientRect();
+      tip.hidden = false;
+      tip.innerHTML = esc(el.dataset.name) + (trip ? ` <span>· ${esc(trip.title)} →</span>` : "");
+      if (trip) tip.href = `#/trip/${trip.slug}`; else tip.removeAttribute("href");
+      tip.classList.toggle("is-visited", visited.has(id));
+      tip.style.left = `${e.clientX - r.left}px`;
+      tip.style.top = `${e.clientY - r.top}px`;
+      shownId = id;
+      svg.querySelectorAll(".is-hot").forEach((n) => n.classList.remove("is-hot"));
+      svg.querySelectorAll(`[data-id="${CSS.escape(id)}"]`).forEach((n) => n.classList.add("is-hot"));
+    };
+    const hide = () => {
+      tip.hidden = true; shownId = null;
+      svg.querySelectorAll(".is-hot").forEach((n) => n.classList.remove("is-hot"));
+    };
+    svg.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      const el = e.target.closest("[data-name]");
+      el ? show(el, e) : hide();
+    });
+    svg.addEventListener("pointerleave", (e) => e.pointerType !== "touch" && hide());
+    svg.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-name]");
+      if (!el) return hide();
+      const trip = tripFor(el.dataset.id);
+      // mouse: a click on a country with a trip opens it; touch: first tap shows
+      // the name (with a link to the trip, if any), a second tap opens it
+      if (trip && (lastPointer === "mouse" || shownId === el.dataset.id)) location.hash = `#/trip/${trip.slug}`;
+      else show(el, e);
+    });
+  }
+
+  /* ---------- count + list ---------- */
+  function drawList() {
+    const count = document.getElementById("places-count");
+    const list = document.getElementById("places-list");
+    if (!count || !list || list.dataset.drawn) return;
+    list.dataset.drawn = "1";
+    count.textContent = P.visited.length;
+    const groups = new Map();
+    for (const v of P.visited) (groups.get(v.region) || groups.set(v.region, []).get(v.region)).push(v);
+    const order = [...groups.keys()].sort((a, b) => {
+      const ia = P.REGION_ORDER.indexOf(a), ib = P.REGION_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    list.innerHTML = order.map((r) => {
+      const names = groups.get(r).sort((a, b) => a.name.localeCompare(b.name)).map((v) => {
+        const t = tripFor(v.id);
+        return t ? `<a href="#/trip/${esc(t.slug)}">${esc(v.name)}</a>` : esc(v.name);
+      });
+      return `<dt>${esc(r)}</dt><dd>${names.join(", ")}</dd>`;
+    }).join("");
+  }
+
+  /* ---------- a trip page ---------- */
+  function drawTrip(slug) {
+    const sec = document.querySelector('.section[data-route="trip"]');
+    if (!sec) return;
+    const t = P.trips.find((x) => x.slug === slug);
+    if (!t) {
+      sec.dataset.title = "Not found";
+      sec.innerHTML = `<div class="section__fish"><img src="assets/fish-blog.webp" alt=""></div>
+        <h1>Not found</h1><p class="lede">There’s no trip at this address. <a href="#/blog">See all places</a></p>`;
+      return;
+    }
+    sec.dataset.title = t.title;
+    const where = (t.countries || []).map((id) => visited.get(id)?.name).filter(Boolean).join(", ");
+    sec.innerHTML = `
+      <div class="section__fish"><img src="assets/fish-blog.webp" alt=""></div>
+      <p class="eyebrow"><a href="#/blog">Places</a></p>
+      <h1>${esc(t.title)}</h1>
+      <p class="trip__meta">${[t.date, where].filter(Boolean).map(esc).join(" · ")}</p>
+      ${t.summary ? `<p class="lede">${esc(t.summary)}</p>` : ""}
+      ${(t.body || []).map((p) => `<p>${esc(p)}</p>`).join("")}
+      ${(t.photos || []).map((ph) => `<figure class="trip__photo"><img src="${esc(ph.src)}" alt="${esc(ph.caption || "")}" loading="lazy">${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}`;
+  }
+
+  document.addEventListener("section:show", (e) => {
+    const { name, page, sub } = e.detail;
+    if (page === "trip") drawTrip(sub);
+    else if (name === "blog") { drawList(); drawMap(); }
+  });
+})();

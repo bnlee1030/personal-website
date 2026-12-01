@@ -1,0 +1,12 @@
+{
+  "name": "pond-map-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds assets/world.json for the Places map. Run: npm install --prefix tools/map && node tools/map/build-map.mjs",
+  "dependencies": {
+    "d3-geo": "3.1.1",
+    "topojson-client": "3.1.0",
+    "topojson-simplify": "3.0.3",
+    "world-atlas": "2.0.2"
+  }
+}
