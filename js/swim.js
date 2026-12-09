@@ -172,6 +172,9 @@
     };
     return {
       set(f, a) { freq = f; amp = a; },
+      // attach the (hidden) canvas and draw once ahead of time, so the first
+      // frame of a swim doesn't pay for creating it
+      prepare() { if (!canvas.isConnected) holder.appendChild(canvas); draw(); },
       start() {
         if (!canvas.isConnected) holder.appendChild(canvas);
         fishEl.classList.add("gl-swim");

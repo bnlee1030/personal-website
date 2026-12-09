@@ -94,7 +94,8 @@ img { display: block; }
   transition: transform .8s var(--ease-out);
 }
 /* while swimming, the fish is drawn by js/swim.js on a canvas */
-.fish .swimmer { position: absolute; pointer-events: none; }
+.fish .swimmer { position: absolute; pointer-events: none; visibility: hidden; }
+.fish.gl-swim .swimmer { visibility: visible; }
 .fish.swimming { z-index: 3; } /* the fish on the move passes over the others */
 .fish.gl-swim img { visibility: hidden; }
 .evening .fish .swimmer { filter: var(--moon); }
@@ -201,7 +202,7 @@ img { display: block; }
 body.leaving .legend { opacity: 0; }
 body.leaving .fish__label { opacity: 0 !important; }
 body.leaving .stage.has-lit .fish:not(.lit) { opacity: 1; }
-.pond.away { opacity: 0; filter: blur(3px); pointer-events: none; }
+.pond.away { opacity: 0; pointer-events: none; } /* no blur: blurring the whole screen mid-swim drops frames */
 
 /* --- Sections ("another part of the pond") ----------------------- */
 .shore {

@@ -232,9 +232,15 @@
     requestAnimationFrame(step);
   }
 
+  // the water shimmer on the fish (an animated SVG filter) is redrawn every
+  // frame; pause it while a fish is swimming so the swim gets the whole frame
+  const waterFx = document.querySelector("svg.defs");
+  const shimmer = (on) => { try { on ? waterFx.unpauseAnimations() : waterFx.pauseAnimations(); } catch {} };
+
   const swimAnims = new Map();
   function swimOff(f) {
     const d = 2600;
+    shimmer(false);
     f.el.classList.add("swimming");
     const sw = swimmerFor(f);
     if (sw) {
@@ -270,11 +276,12 @@
     const sw = swimmerFor(f);
     if (reduceMotion) { sw && sw.stop(); return; }
     const d = 900, ms = 2000;
+    shimmer(false);
     if (sw) {
       sw.set(3, 1); sw.start();
       // slow the tail as it glides home, then settle back into the painting
-      ramp(sw, [3, 1], [.9, 0], ms + 250, () => sw.stop());
-    }
+      ramp(sw, [3, 1], [.9, 0], ms + 250, () => { sw.stop(); shimmer(true); });
+    } else setTimeout(() => shimmer(true), ms);
     f.el.animate([
       { transform: `translate(${-f.hx * d}px, ${-f.hy * d}px)`, opacity: 0 },
       { opacity: 1, offset: 0.35 },
@@ -429,4 +436,17 @@
     if (e.key === "Escape" && current !== null) location.hash = parentOf ? `#/${parentOf}` : "#/";
   });
   route(false);
+
+  // Build each fish's swim ahead of time, one per idle moment after the page
+  // has loaded, so clicking a fish never waits on setup (that wait was the
+  // stutter at the start of a swim).
+  addEventListener("load", () => {
+    const queue = Object.values(fish);
+    const next = () => {
+      const f = queue.shift(); if (!f) return;
+      const sw = swimmerFor(f); if (sw && sw.prepare && current === null) sw.prepare();
+      setTimeout(next, 60); // a short breather between fish keeps the page responsive
+    };
+    setTimeout(next, 300);
+  });
 })();

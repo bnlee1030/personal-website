@@ -179,6 +179,7 @@
     };
     return {
       set(f, a) { freq = f; amp = a; },
+      prepare() { if (!canvas.isConnected) holder.appendChild(canvas); draw(); },
       start() {
         if (!canvas.isConnected) holder.appendChild(canvas);
         fishEl.classList.add("gl-swim"); draw();
