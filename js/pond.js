@@ -207,11 +207,16 @@
   };
   // how far each tail sweeps side to side, as a fraction of body length
   const TAIL_SWEEP = { about: .075, music: .075, professional: .05, blog: .045 };
+  // the curled carp bends along its spine instead: it uncurls as it swims and
+  // its tail beats past straight to the other side (js/swim-bend.js)
+  const BEND = { music: { straighten: .62, beat: .5 } };
   const swimmers = {};
   function swimmerFor(f) {
     if (!(f.name in swimmers)) {
-      swimmers[f.name] = window.makeSwimmer && SPINES[f.name]
-        ? window.makeSwimmer(f.el, SPINES[f.name], f, TAIL_SWEEP[f.name]) : null;
+      let sw = null;
+      if (BEND[f.name] && window.makeBendSwimmer) sw = window.makeBendSwimmer(f.el, SPINES[f.name], f, BEND[f.name]);
+      if (!sw && window.makeSwimmer && SPINES[f.name]) sw = window.makeSwimmer(f.el, SPINES[f.name], f, TAIL_SWEEP[f.name]);
+      swimmers[f.name] = sw;
     }
     return swimmers[f.name];
   }
@@ -233,8 +238,8 @@
     f.el.classList.add("swimming");
     const sw = swimmerFor(f);
     if (sw) {
-      sw.set(1.4, .5); sw.start();
-      ramp(sw, [1.4, .5], [3.6, 1], 1000);  // beats faster and harder as it speeds up
+      sw.set(1.4, 0); sw.start();            // starts from the painted pose
+      ramp(sw, [1.4, 0], [3.4, 1], 1000);    // beats faster and harder as it speeds up
     }
     const a = f.el.animate([
       { transform: "translate(0,0)", opacity: 1 },
