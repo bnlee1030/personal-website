@@ -2,6 +2,9 @@
    Data lives in js/places-data.js; country shapes in assets/world.json
    (built by tools/map/build-map.mjs). */
 (() => {
+  const SITE = new URL("../", document.currentScript.src); // the site's root
+  const nav = (path) => (window.pondNav ? window.pondNav.href(path) : `#/${path}`);
+  const go = (path) => (window.pondNav ? window.pondNav.go(path) : (location.hash = `#/${path}`));
   const P = window.PLACES || { visited: [], trips: [], REGION_ORDER: [] };
   const visited = new Map(P.visited.map((v) => [v.id, v]));
   const tripFor = (id) => P.trips.find((t) => (t.countries || []).includes(id));
@@ -9,7 +12,7 @@
   const SMALL = 6; // a visited place narrower than this (map px) also gets an ink dot
 
   let world = null;
-  const loadWorld = () => (world ||= fetch("assets/world.json").then((r) => r.json()));
+  const loadWorld = () => (world ||= fetch(new URL("assets/world.json", SITE)).then((r) => r.json()));
 
   /* ---------- the map ---------- */
   async function drawMap() {
@@ -64,7 +67,8 @@
       const r = box.getBoundingClientRect();
       tip.hidden = false;
       tip.innerHTML = esc(el.dataset.name) + (trip ? ` <span>· ${esc(trip.title)} →</span>` : "");
-      if (trip) tip.href = `#/trip/${trip.slug}`; else tip.removeAttribute("href");
+      if (trip) { tip.dataset.nav = `trip/${trip.slug}`; tip.href = nav(tip.dataset.nav); }
+      else { delete tip.dataset.nav; tip.removeAttribute("href"); }
       tip.classList.toggle("is-visited", visited.has(id));
       tip.style.left = `${e.clientX - r.left}px`;
       tip.style.top = `${e.clientY - r.top}px`;
@@ -88,7 +92,7 @@
       const trip = tripFor(el.dataset.id);
       // mouse: a click on a country with a trip opens it; touch: first tap shows
       // the name (with a link to the trip, if any), a second tap opens it
-      if (trip && (lastPointer === "mouse" || shownId === el.dataset.id)) location.hash = `#/trip/${trip.slug}`;
+      if (trip && (lastPointer === "mouse" || shownId === el.dataset.id)) go(`trip/${trip.slug}`);
       else show(el, e);
     });
   }
@@ -109,7 +113,7 @@
     list.innerHTML = order.map((r) => {
       const names = groups.get(r).sort((a, b) => a.name.localeCompare(b.name)).map((v) => {
         const t = tripFor(v.id);
-        return t ? `<a href="#/trip/${esc(t.slug)}">${esc(v.name)}</a>` : esc(v.name);
+        return t ? `<a data-nav="trip/${esc(t.slug)}" href="${nav(`trip/${t.slug}`)}">${esc(v.name)}</a>` : esc(v.name);
       });
       return `<dt>${esc(r)}</dt><dd>${names.join(", ")}</dd>`;
     }).join("");
@@ -122,20 +126,20 @@
     const t = P.trips.find((x) => x.slug === slug);
     if (!t) {
       sec.dataset.title = "Not found";
-      sec.innerHTML = `<div class="section__fish"><img src="assets/fish-blog.webp" alt=""></div>
-        <h1>Not found</h1><p class="lede">There’s no trip at this address. <a href="#/blog">See all places</a></p>`;
+      sec.innerHTML = `<div class="section__fish"><img src="${new URL("assets/fish-blog.webp", SITE)}" alt=""></div>
+        <h1>Not found</h1><p class="lede">There’s no trip at this address. <a data-nav="blog" href="${nav("blog")}">See all places</a></p>`;
       return;
     }
     sec.dataset.title = t.title;
     const where = (t.countries || []).map((id) => visited.get(id)?.name).filter(Boolean).join(", ");
     sec.innerHTML = `
-      <div class="section__fish"><img src="assets/fish-blog.webp" alt=""></div>
-      <p class="eyebrow"><a href="#/blog">Places</a></p>
+      <div class="section__fish"><img src="${new URL("assets/fish-blog.webp", SITE)}" alt=""></div>
+      <p class="eyebrow"><a data-nav="blog" href="${nav("blog")}">Places</a></p>
       <h1>${esc(t.title)}</h1>
       <p class="trip__meta">${[t.date, where].filter(Boolean).map(esc).join(" · ")}</p>
       ${t.summary ? `<p class="lede">${esc(t.summary)}</p>` : ""}
       ${(t.body || []).map((p) => `<p>${esc(p)}</p>`).join("")}
-      ${(t.photos || []).map((ph) => `<figure class="trip__photo"><img src="${esc(ph.src)}" alt="${esc(ph.caption || "")}" loading="lazy">${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}`;
+      ${(t.photos || []).map((ph) => `<figure class="trip__photo"><img src="${esc(new URL(ph.src, SITE))}" alt="${esc(ph.caption || "")}" loading="lazy">${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}`;
   }
 
   document.addEventListener("section:show", (e) => {

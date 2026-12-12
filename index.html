@@ -40,7 +40,7 @@
   </svg>
 
   <header class="mark">
-    <a href="#/" class="mark__link" aria-label="Brendan Lee, home">
+    <a href="/" data-nav="" class="mark__link" aria-label="Brendan Lee, home">
       <img class="seal" src="assets/stamp.webp" alt="" width="36" height="36">
       <span class="mark__name">Brendan Lee</span>
     </a>
@@ -53,22 +53,22 @@
       <div class="ripples" id="ripples" aria-hidden="true"></div>
 
       <!-- Each fish is a link. Positions are in painting pixels (see assets/fish.json). -->
-      <a class="fish" href="#/blog"  data-fish="blog"  style="--x:441;--y:285;--w:407;--h:107;--px:100.0%;--py:72.0%;--dur:9s;--delay:-2s"
+      <a class="fish" href="/blog" data-nav="blog"  data-fish="blog"  style="--x:441;--y:285;--w:407;--h:107;--px:100.0%;--py:72.0%;--dur:9s;--delay:-2s"
          data-heading="1,0.06" aria-label="Blog">
         <span class="fish__sway"><img src="assets/fish-blog.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:-12%;--ly:84%">Blog</span>
       </a>
-      <a class="fish" href="#/about" data-fish="about" style="--x:117;--y:504;--w:1003;--h:428;--px:99.2%;--py:35.3%;--dur:11s;--delay:0s"
+      <a class="fish" href="/about" data-nav="about" data-fish="about" style="--x:117;--y:504;--w:1003;--h:428;--px:99.2%;--py:35.3%;--dur:11s;--delay:0s"
          data-heading="1,-0.12" aria-label="About me">
         <span class="fish__sway"><img src="assets/fish-about.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:48%;--ly:35%">About me</span>
       </a>
-      <a class="fish" href="#/music" data-fish="music" style="--x:1159;--y:382;--w:506;--h:594;--px:-0.2%;--py:7.7%;--dur:10s;--delay:-5s"
+      <a class="fish" href="/music" data-nav="music" data-fish="music" style="--x:1159;--y:382;--w:506;--h:594;--px:-0.2%;--py:7.7%;--dur:10s;--delay:-5s"
          data-heading="-1,-0.35" aria-label="Music">
         <span class="fish__sway"><img src="assets/fish-music.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:46%;--ly:6%">Music</span>
       </a>
-      <a class="fish" href="#/professional" data-fish="professional" style="--x:658;--y:855;--w:426;--h:273;--px:99.5%;--py:80.6%;--dur:8s;--delay:-3s"
+      <a class="fish" href="/professional" data-nav="professional" data-fish="professional" style="--x:658;--y:855;--w:426;--h:273;--px:99.5%;--py:80.6%;--dur:8s;--delay:-3s"
          data-heading="1,0.3" aria-label="Professional">
         <span class="fish__sway"><img src="assets/fish-work.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:-22%;--ly:67%">Professional</span>
@@ -80,10 +80,10 @@
 
     <nav class="legend" aria-label="Sections">
       <ul>
-        <li><a href="#/about" data-for="about">About me</a></li>
-        <li><a href="#/blog"  data-for="blog">Blog</a></li>
-        <li><a href="#/music" data-for="music">Music</a></li>
-        <li><a href="#/professional" data-for="professional">Professional</a></li>
+        <li><a href="/about" data-nav="about" data-for="about">About me</a></li>
+        <li><a href="/blog" data-nav="blog" data-for="blog">Blog</a></li>
+        <li><a href="/music" data-nav="music" data-for="music">Music</a></li>
+        <li><a href="/professional" data-nav="professional" data-for="professional">Professional</a></li>
       </ul>
     </nav>
   </main>
@@ -103,6 +103,7 @@
       <ul class="links">
         <li><a href="https://letterboxd.com/brendanlee/" rel="noopener">Letterboxd</a></li>
         <li><a href="https://www.goodreads.com/user/show/98229815" rel="noopener">Goodreads</a></li>
+        <li><a class="email" data-u="bnlee1030" data-d="gmail.com">Email</a></li>
       </ul>
     </article>
 
@@ -134,6 +135,7 @@
       <ul class="links">
         <li><a href="resume.pdf">Résumé (PDF)</a></li>
         <li><a href="https://www.linkedin.com/in/brendannlee" rel="noopener">LinkedIn</a></li>
+        <li><a class="email" data-u="bnlee1030" data-d="gmail.com">Email</a></li>
       </ul>
 
       <h2>Experience</h2>
@@ -207,7 +209,7 @@
       </div>
     </article>
 
-    <a class="back" href="#/">Back</a>
+    <a class="back" href="/" data-nav="">Back</a>
   </div>
 
   <script src="js/places-data.js"></script>

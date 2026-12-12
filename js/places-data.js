@@ -10,7 +10,8 @@
 
    To add a trip page: add an entry to `trips` (see the example in the comment).
    Its countries become clickable on the map, and the trip gets its own page
-   at bnlee.com/#/trip/<slug>.
+   at bnlee.com/trip/<slug>. After adding one, run
+   node tools/build-pages.mjs so the trip gets its own page for search engines.
 */
 window.PLACES = {
   REGION_ORDER: ["North America", "Caribbean", "South America", "Europe", "Asia", "Africa", "Oceania"],
@@ -46,7 +47,7 @@ window.PLACES = {
   trips: [
     /* Example (remove the slashes and stars to use it):
     {
-      slug: "japan-2025",                 // the page address: #/trip/japan-2025
+      slug: "japan-2025",                 // the page address: bnlee.com/trip/japan-2025
       title: "Two weeks in Japan",
       date: "April 2025",
       countries: ["392"],                 // ids from the list above

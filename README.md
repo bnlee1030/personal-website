@@ -13,6 +13,20 @@ The fish sway gently, and now and then a ripple spreads across the water. Hover 
 
 It is a plain static site with no build step: `index.html`, `css/style.css`, `js/pond.js` and `assets/`.
 
+## Page addresses
+
+Every section has its own address: `bnlee.com/about`, `/blog`, `/music`, `/professional` (and `/trip/<slug>` for trips), so search engines can find each one. `index.html` is the only page to edit; the copies at `about/index.html` and so on are generated from it, each with its own title, description and link preview, along with `sitemap.xml` and `robots.txt`:
+
+```sh
+node tools/build-pages.mjs
+```
+
+**Run this after any change to `index.html` or to the trips in `js/places-data.js`.** Old `#/about`-style links still work and are converted. Away from bnlee.com (the private preview, for example) the site falls back to `#/` addresses on its own. `404.html` is the page GitHub shows for an address that doesn't exist.
+
+## Visitor counts
+
+The site is ready for [GoatCounter](https://www.goatcounter.com), which is free, uses no cookies, and doesn't track individuals, so no cookie banner is needed. It counts page views (including moving between sections) and which fish are clicked. To turn it on, sign up, then put your GoatCounter code (the `xyz` in `xyz.goatcounter.com`) in `GOATCOUNTER` near the top of `js/pond.js`. It only counts visits on bnlee.com.
+
 ## Run it locally
 
 ```sh
@@ -20,7 +34,7 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-(Opening `index.html` straight from disk works too, but then clicks use each fish's rectangle instead of its exact outline.)
+(Opening `index.html` straight from disk works too, but then clicks use each fish's rectangle instead of its exact outline. Run the server from the repo root so `/about` and the other addresses work.)
 
 ## Edit the content
 

@@ -5,7 +5,55 @@
   const SECTION_BG = {                         // which part of the pond each section shows
     about: "8% 62%", blog: "55% 52%", music: "96% 22%", professional: "45% 100%",
   };
-  const SITE_TITLE = document.title;
+  const SITE_TITLE = document.title.split(" · ").pop(); // "Brendan Lee", even on a section's own page
+
+  /* ---------- addresses ----------
+     On bnlee.com (and when testing locally) every section has a real address,
+     e.g. bnlee.com/professional, so search engines can find each one. Anywhere
+     else (like the private preview) addresses fall back to bnlee.com/#/professional.
+     Old #/ links are quietly converted. */
+  const SITE = new URL("../", document.currentScript.src); // the site's root
+  const PATHS = /^https?:$/.test(location.protocol) &&
+    /(^|\.)bnlee\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+  const href = (path) => (PATHS ? new URL(path, SITE).pathname + location.search : `#/${path}`);
+  const currentPath = () => PATHS
+    ? location.pathname.slice(SITE.pathname.length).replace(/index\.html$/, "").replace(/\/$/, "")
+    : location.hash.replace(/^#\/?/, "");
+  function go(path) {
+    if (!PATHS) { location.hash = `#/${path}`; return; }
+    if (currentPath() === path) return;
+    history.pushState(null, "", href(path));
+    route(true);
+  }
+  window.pondNav = { href, go, site: SITE };
+
+  /* ---------- visitor counts ----------
+     GoatCounter (goatcounter.com): free, no cookies, no tracking of individuals,
+     so no cookie banner is needed. Put your GoatCounter code here (the "xyz" in
+     xyz.goatcounter.com) to switch it on. Only counts on bnlee.com itself. */
+  const GOATCOUNTER = "";
+  const count = (() => {
+    if (!GOATCOUNTER || !/(^|\.)bnlee\.com$/.test(location.hostname)) return () => {};
+    window.goatcounter = { no_onload: true };
+    const tag = document.createElement("script");
+    tag.async = true; tag.src = "https://gc.zgo.at/count.js";
+    tag.dataset.goatcounter = `https://${GOATCOUNTER}.goatcounter.com/count`;
+    const waiting = [];
+    tag.onload = () => waiting.splice(0).forEach((send) => send());
+    document.head.appendChild(tag);
+    return (vars) => {
+      const send = () => window.goatcounter.count(vars);
+      window.goatcounter.count ? send() : waiting.push(send);
+    };
+  })();
+  if (PATHS && location.hash.startsWith("#/")) history.replaceState(null, "", href(location.hash.slice(2)));
+  // links marked data-nav="<path>" become real links (or #/ links) and open in place
+  const wireLinks = (root = document) => root.querySelectorAll("a[data-nav]").forEach((a) => { a.href = href(a.dataset.nav); });
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-nav]");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); go(a.dataset.nav);
+  });
 
   const body = document.body;
   const pond = document.getElementById("pond");
@@ -152,11 +200,11 @@
     cursor = null; setTargets(); kick();
   });
   pond.addEventListener("click", (e) => {
-    if (busy || e.target.closest(".legend")) return;
+    if (busy || e.target.closest(".legend") || e.target.closest("a[data-nav]")) return; // keyboard: handled as a link
     e.preventDefault();
     const p = toPainting(e);
     const f = fishAt(p);
-    if (f) location.hash = "#/" + f.name;
+    if (f) { count({ path: `fish-${f.name}`, title: `Clicked the ${f.name} fish`, event: true }); go(f.name); }
     else { ripple(p.x, p.y); startle(p); }
   });
   fishEls.forEach((el) => {
@@ -209,7 +257,7 @@
   const TAIL_SWEEP = { about: .075, music: .075, professional: .05, blog: .045 };
   // the curled carp bends along its spine instead: it uncurls as it swims and
   // its tail beats past straight to the other side (js/swim-bend.js)
-  const BEND = { music: { straighten: .62, beat: .5 } };
+  const BEND = { music: { straighten: .62, beat: .5 }, about: { straighten: .55, beat: .42 } };
   const swimmers = {};
   function swimmerFor(f) {
     if (!(f.name in swimmers)) {
@@ -385,7 +433,8 @@
     document.dispatchEvent(new CustomEvent("section:show", { detail: { name, page, sub } }));
     sections.forEach((s) => (s.hidden = s.dataset.route !== page));
     const sec = sections.find((s) => s.dataset.route === page);
-    backLink.href = page === name ? "#/" : `#/${name}`;
+    backLink.dataset.nav = page === name ? "" : name;
+    backLink.href = href(backLink.dataset.nav);
     const dir = screenHeading(f);
     sec.style.setProperty("--in", f.hx > 0 ? -1 : 1);
     shoreBg.style.setProperty("--bgpos", SECTION_BG[name] || "50% 50%");
@@ -425,16 +474,21 @@
   }
 
   function route(animate) {
-    const name = location.hash.replace(/^#\/?/, "");
+    const name = currentPath();
+    count({ path: "/" + name });
     const trip = name.match(/^trip\/([\w-]+)$/);
     if (fish[name]) showSection(name, animate);
     else if (trip) showSection("blog", animate, "trip", trip[1]);
     else showPond(animate);
   }
-  addEventListener("hashchange", () => route(true));
+  addEventListener(PATHS ? "popstate" : "hashchange", () => route(true));
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && current !== null) location.hash = parentOf ? `#/${parentOf}` : "#/";
+    if (e.key === "Escape" && current !== null) go(parentOf || "");
   });
+  wireLinks();
+  // email links are put together here, so the address isn't sitting in the
+  // page source for spam bots to collect
+  document.querySelectorAll("a.email").forEach((a) => { a.href = `mailto:${a.dataset.u}@${a.dataset.d}`; });
   route(false);
 
   // Build each fish's swim ahead of time, one per idle moment after the page
