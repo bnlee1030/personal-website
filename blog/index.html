@@ -118,8 +118,11 @@
       <dl class="places-list" id="places-list"></dl>
 
       <h2>Writing</h2>
-      <p class="soon">Coming soon.</p>
+      <ol class="posts" id="posts-list"></ol>
     </article>
+
+    <!-- a single blog post; filled in by js/posts.js (posts/<slug>.html) -->
+    <article class="section section--post" data-route="post" hidden></article>
 
     <!-- a single trip; filled in by js/places.js from js/places-data.js -->
     <article class="section" data-route="trip" hidden></article>
@@ -213,6 +216,8 @@
     <a class="back" href="/" data-nav="">Back</a>
   </div>
 
+  <script src="../js/posts-data.js"></script>
+  <script src="../js/posts.js"></script>
   <script src="../js/places-data.js"></script>
   <script src="../js/places.js"></script>
   <script src="../js/swim.js"></script>

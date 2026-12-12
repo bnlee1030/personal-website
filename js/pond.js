@@ -127,8 +127,8 @@
     stage.style.setProperty("--rot", rotated ? "-90deg" : "0deg");
     // the signature would read sideways when turned: swap in a copy without it
     // and show the signature upright in the corner instead
-    const bgSrc = rotated ? "assets/background-nosig.webp" : "assets/background.webp";
-    if (!bgImg.src.endsWith(bgSrc)) bgImg.src = bgSrc;
+    const bgSrc = new URL(rotated ? "assets/background-nosig.webp" : "assets/background.webp", SITE).href;
+    if (bgImg.src !== bgSrc) bgImg.src = bgSrc;
     signature.style.width = Math.round(112 * scale) + "px";
   }
   addEventListener("resize", layout);
@@ -477,8 +477,10 @@
     const name = currentPath();
     count({ path: "/" + name });
     const trip = name.match(/^trip\/([\w-]+)$/);
+    const post = name.match(/^blog\/([\w-]+)$/);
     if (fish[name]) showSection(name, animate);
     else if (trip) showSection("blog", animate, "trip", trip[1]);
+    else if (post) showSection("blog", animate, "post", post[1]);
     else showPond(animate);
   }
   addEventListener(PATHS ? "popstate" : "hashchange", () => route(true));

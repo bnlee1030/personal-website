@@ -62,6 +62,23 @@ If a fish changes size, copy the new numbers from `assets/fish.json` into that f
 
 When a fish swims off (or back), `js/swim.js` redraws it with WebGL and bends it along its backbone: a wave runs from head to tail, widest at the tail, and the front fins row. Each fish's backbone is a list of points in `SPINES` in `js/pond.js`. Without WebGL, the fish simply glides.
 
+## Writing a blog post
+
+Each post is a text file in `posts/`, named after its address: `posts/chopin-polonaise-fantaisie.md` appears at `bnlee.com/blog/chopin-polonaise-fantaisie`. It starts with a short header:
+
+```
+---
+title: The post's title
+date: 2026-05            (or 2026-05-14)
+summary: One or two sentences for the Blog page list and link previews.
+note: Optional line shown in small italics at the end.
+---
+```
+
+Then the text: a blank line between paragraphs, `## ` at the start of a line for a heading, `- ` for list items, `> ` for a quotation, `*italics*`, `**bold**`, `[link text](https://...)`. A heading called "Works cited" (or "References") makes the list under it smaller, like a bibliography.
+
+Then run `node tools/build-pages.mjs`. It makes the post's page, adds it to the Writing list on the Blog page (newest first, with an estimated reading time) and to the sitemap.
+
 ## Places (Blog page)
 
 The Blog page opens with an ink-wash world map of the countries visited.
