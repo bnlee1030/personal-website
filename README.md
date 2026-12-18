@@ -11,7 +11,7 @@ The home page is an ink painting of four carp. Each fish is a link to one sectio
 
 The fish sway gently, and now and then a ripple spreads across the water. Hover over a fish (or a name in the menu at the bottom) and the fish lifts, its name appears, and the others fade back. On phones the pond is turned a quarter turn so it fills the screen (the signature is shown upright in the corner), and you just tap a fish. Click a fish and it swims off; the pond drifts away and the section opens on a different part of the pond. "Back to the pond" (or Esc) brings the fish swimming home.
 
-It is a plain static site with no build step: `index.html`, `css/style.css`, `js/pond.js` and `assets/`.
+It is a plain static site with no dependencies: `index.html`, `css/style.css`, the scripts in `js/` and `assets/`. The only build step is `node tools/build-pages.mjs` (below), which makes each page's own copy of `index.html`.
 
 ## Page addresses
 
@@ -60,7 +60,7 @@ If a fish changes size, copy the new numbers from `assets/fish.json` into that f
 
 ## Swimming
 
-When a fish swims off (or back), `js/swim.js` redraws it with WebGL and bends it along its backbone: a wave runs from head to tail, widest at the tail, and the front fins row. Each fish's backbone is a list of points in `SPINES` in `js/pond.js`. Without WebGL, the fish simply glides.
+When a fish swims off (or back), `js/swim.js` redraws it with WebGL and bends it along its backbone: a wave runs from head to tail, widest at the tail, and the front fins row. The two big curled carp (About and Music) use `js/swim-bend.js` instead, which uncurls the body as it swims. Each fish's backbone is a list of points in `SPINES` in `js/pond.js`. Without WebGL, the fish simply glides.
 
 ## Writing a blog post
 
@@ -84,7 +84,7 @@ Then run `node tools/build-pages.mjs`. It makes the post's page, adds it to the 
 The Blog page opens with an ink-wash world map of the countries visited.
 
 - **Add a country:** add a line to `visited` in `js/places-data.js` (its ISO number, name and region). The map, the count and the list all update from that one line. Tiny places (Hong Kong, Aruba) automatically get an ink dot so they're visible.
-- **Add a trip page:** add an entry to `trips` in the same file (there's a commented example). Its countries become clickable on the map and in the list, and the trip gets a page at `#/trip/<slug>`. Put photos in `assets/trips/<slug>/`.
+- **Add a trip page:** add an entry to `trips` in the same file (there's a commented example). Its countries become clickable on the map and in the list, and the trip gets a page at `bnlee.com/trip/<slug>` (run `node tools/build-pages.mjs` after adding one). Put photos in `assets/trips/<slug>/`.
 - **Country shapes:** `assets/world.json`, built from Natural Earth data by `tools/map/build-map.mjs` (`npm install --prefix tools/map && node tools/map/build-map.mjs`). Only needed if the map's look or projection changes.
 
 ## Evening

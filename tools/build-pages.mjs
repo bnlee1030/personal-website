@@ -46,7 +46,7 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const html = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const inline = (t) => html(t)
-  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" rel="noopener">$1</a>')
+  .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>')
   .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
   .replace(/\*([^*]+)\*/g, "<em>$1</em>");
 function markdown(src) {
@@ -73,9 +73,10 @@ if (fs.existsSync(postDir)) for (const file of fs.readdirSync(postDir).filter((f
   const m = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!m) { console.warn(`skipped ${file}: no --- header`); continue; }
   const meta = Object.fromEntries(m[1].split("\n").map((l) => l.match(/^(\w+):\s*(.*)$/)).filter(Boolean).map((x) => [x[1], x[2].trim()]));
+  if (!meta.title) { console.warn(`skipped ${file}: no title in its header`); continue; }
   const slug = file.replace(/\.md$/, "");
   const [y, mo, d] = (meta.date || "").split("-").map(Number);
-  const dateLabel = [d, MONTHS[(mo || 1) - 1], y].filter(Boolean).join(" ").replace(/^(\d+) /, "$1 ");
+  const dateLabel = [d, MONTHS[(mo || 1) - 1], y].filter(Boolean).join(" ");
   const words = m[2].split(/\s+/).length;
   const minutes = Math.max(1, Math.round(words / 230));
   const body = markdown(m[2]);
@@ -108,7 +109,7 @@ for (const page of PAGES) {
     .replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(page.title)}`)
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(page.description)}`)
     // relative links and images point one (or two) folders up
-    .replace(/\b(href|src)="(?!https?:|\/|#|data:|mailto:)([^"]+)"/g, `$1="${up}$2"`)
+    .replace(/\b(href|src|srcset)="(?!https?:|\/|#|data:|mailto:)([^"]+)"/g, `$1="${up}$2"`)
     .replace("<!doctype html>", "<!doctype html>\n<!-- Generated from index.html by tools/build-pages.mjs. Edit index.html, then run: node tools/build-pages.mjs -->");
   if (page.post) {
     html = html

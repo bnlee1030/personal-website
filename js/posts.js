@@ -2,13 +2,13 @@
    Posts are written in posts/*.md; tools/build-pages.mjs turns them into
    js/posts-data.js (the list) and posts/<slug>.html (each post's text). */
 (() => {
-  const SITE = new URL("../", document.currentScript.src);
   const POSTS = window.POSTS || [];
-  const nav = (path) => (window.pondNav ? window.pondNav.href(path) : `#/${path}`);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // helpers shared from js/pond.js (it loads after this file, so look them up when used)
+  const nav = (path) => window.pondNav.href(path);
+  const esc = (s) => window.pondNav.esc(s);
   const cache = new Map();
   const load = (slug) => {
-    if (!cache.has(slug)) cache.set(slug, fetch(new URL(`posts/${slug}.html`, SITE)).then((r) => (r.ok ? r.text() : Promise.reject(r.status))));
+    if (!cache.has(slug)) cache.set(slug, fetch(new URL(`posts/${slug}.html`, window.pondNav.site)).then((r) => (r.ok ? r.text() : Promise.reject(r.status))));
     return cache.get(slug);
   };
 
@@ -32,7 +32,7 @@
     sec.dataset.title = meta ? meta.title : "Not found";
     if (sec.dataset.slug === slug) return; // already on the page
     sec.dataset.slug = slug;
-    const fishImg = `<div class="section__fish"><img src="${new URL("assets/fish-blog.webp", SITE)}" alt=""></div>`;
+    const { fishImg } = window.pondNav;
     const notFound = `${fishImg}<h1>Not found</h1><p class="lede">There’s no post at this address. <a data-nav="blog" href="${nav("blog")}">See all writing</a></p>`;
     if (!meta) { sec.innerHTML = notFound; return; }
     sec.innerHTML = fishImg + `<h1>${esc(meta.title)}</h1>`;
@@ -40,7 +40,7 @@
       if (sec.dataset.slug !== slug) return;
       sec.innerHTML = fishImg + html;
       // links inside the post that move within the site
-      sec.querySelectorAll("a[data-nav]").forEach((a) => (a.href = nav(a.dataset.nav)));
+      window.pondNav.wire(sec);
     }).catch(() => { if (sec.dataset.slug === slug) sec.innerHTML = notFound; });
   }
 

@@ -23,6 +23,7 @@ body {
   font-weight: 300;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  transition: background-color 1.2s ease; /* eases into and out of the evening look */
 }
 a { color: inherit; }
 img { display: block; }
@@ -190,8 +191,8 @@ img { display: block; }
   content: "·"; margin-right: 6px; color: var(--ink-faint);
 }
 .legend a {
-  font-family: var(--display); font-size: 19px; font-weight: 500;
-  letter-spacing: .14em; text-transform: uppercase; font-size: 14px;
+  font-family: var(--display); font-size: 14px; font-weight: 500;
+  letter-spacing: .14em; text-transform: uppercase;
   text-decoration: none; color: var(--ink-soft);
   padding: 6px 6px;
   transition: color .3s ease;
@@ -308,15 +309,6 @@ body.leaving .stage.has-lit .fish:not(.lit) { opacity: 1; }
 .posts a:hover span { color: var(--seal); }
 .posts a p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.55; color: var(--ink-soft); }
 
-.tracks { margin: 28px 0; border-top: 1px solid var(--ink-faint); }
-.track {
-  display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: baseline;
-  padding: 14px 0; border-bottom: 1px solid var(--ink-faint);
-}
-.track__n { font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.track__t { font-family: var(--display); font-size: 22px; font-weight: 500; }
-.track__m { font-size: 14px; color: var(--ink-soft); }
-
 /* --- Professional: résumé laid out like a scroll of notes --- */
 .section h3 {
   margin: 0; font-family: var(--display); font-weight: 600;
@@ -356,12 +348,10 @@ body.leaving .stage.has-lit .fish:not(.lit) { opacity: 1; }
 .papers a cite { transition: color .2s ease; }
 .section .papers-sub {
   margin: 34px 0 6px; font-family: var(--display); font-weight: 600;
-  font-size: 13px !important; text-transform: uppercase; letter-spacing: .16em; color: var(--ink-soft);
+  font-size: 13px; text-transform: uppercase; letter-spacing: .16em; color: var(--ink-soft);
 }
 .papers time { font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .papers cite { font-style: normal; font-family: var(--display); font-size: 21px; font-weight: 500; line-height: 1.3; }
-
-
 
 .back {
   position: fixed; left: 24px; bottom: 24px; z-index: 5;
@@ -422,13 +412,12 @@ body.evening {
   --seal: #d0675a;
   --label-glow: #121820;
   --ripple: rgba(215, 228, 245, .28);
+  --moon: brightness(.5) saturate(.5) sepia(.25) hue-rotate(175deg) saturate(1.3) contrast(1.05);
+  font-weight: 400;
 }
-body { transition: background-color 1.2s ease; }
 /* dim and cool the painting and fish (not the stage, so names stay bright) */
 .evening .stage__bg { filter: var(--moon); }
 .evening .fish img { filter: url(#water) var(--moon); }
-body.evening { --moon: brightness(.5) saturate(.5) sepia(.25) hue-rotate(175deg) saturate(1.3) contrast(1.05); }
-body.evening { font-weight: 400; }
 .evening .stage.has-lit .fish:not(.lit) { opacity: .6; }
 /* a faint pool of moonlight, upper right */
 .evening .pond::after {

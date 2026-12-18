@@ -25,9 +25,10 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-view="pond">
-  <!-- set the evening look before the first paint (js/pond.js keeps it up to date) -->
-  <script>(function(){var m=new URLSearchParams(location.search).get("mode"),h=new Date().getHours();
-    if(m?m==="evening":(h>=19||h<6))document.body.classList.add("evening");})();</script>
+  <!-- set the evening look before the first paint (js/pond.js keeps it up to date with isEvening) -->
+  <script>window.isEvening=function(){var m=new URLSearchParams(location.search).get("mode"),h=new Date().getHours();
+    return m==="evening"||m==="day"?m==="evening":h>=19||h<6;};
+    document.body.classList.toggle("evening",isEvening());</script>
 
   <!-- Water ripple used on the fish. Kept tiny so it stays cheap. -->
   <svg class="defs" aria-hidden="true" width="0" height="0">
@@ -49,7 +50,11 @@
   <!-- ============ THE POND (home) ============ -->
   <main class="pond" id="pond" aria-label="Home">
     <div class="stage" id="stage">
-      <img class="stage__bg" src="assets/background.webp" alt="" draggable="false">
+      <!-- on tall screens the pond is turned, so use the copy without the signature (shown upright instead) -->
+      <picture>
+        <source media="(max-aspect-ratio: 3/4)" srcset="assets/background-nosig.webp">
+        <img class="stage__bg" src="assets/background.webp" alt="" draggable="false">
+      </picture>
       <div class="ripples" id="ripples" aria-hidden="true"></div>
 
       <!-- Each fish is a link. Positions are in painting pixels (see assets/fish.json). -->
@@ -70,7 +75,7 @@
       </a>
       <a class="fish" href="/professional" data-nav="professional" data-fish="professional" style="--x:658;--y:855;--w:426;--h:273;--px:99.5%;--py:80.6%;--dur:8s;--delay:-3s"
          data-heading="1,0.3" aria-label="Professional">
-        <span class="fish__sway"><img src="assets/fish-work.webp" alt="" draggable="false"></span>
+        <span class="fish__sway"><img src="assets/fish-professional.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:-22%;--ly:67%">Professional</span>
       </a>
     </div>
@@ -101,8 +106,8 @@
       <p>I’m an avid skier, and I love hiking and getting outdoors whenever I can.</p>
       <p>I want to spend my life on things that are fun and fulfilling, and keep learning as much as I can along the way. This site is where I’ll share some of that.</p>
       <ul class="links">
-        <li><a href="https://letterboxd.com/brendanlee/" rel="noopener">Letterboxd</a></li>
-        <li><a href="https://www.goodreads.com/user/show/98229815" rel="noopener">Goodreads</a></li>
+        <li><a href="https://letterboxd.com/brendanlee/">Letterboxd</a></li>
+        <li><a href="https://www.goodreads.com/user/show/98229815">Goodreads</a></li>
         <li><a class="email" data-u="bnlee1030" data-d="gmail.com">Email</a></li>
       </ul>
     </article>
@@ -133,11 +138,11 @@
     </article>
 
     <article class="section section--cv" data-route="professional" hidden>
-      <div class="section__fish"><img src="assets/fish-work.webp" alt=""></div>
+      <div class="section__fish"><img src="assets/fish-professional.webp" alt=""></div>
       <h1>Professional</h1>
       <ul class="links">
         <li><a href="resume.pdf">Résumé (PDF)</a></li>
-        <li><a href="https://www.linkedin.com/in/brendannlee" rel="noopener">LinkedIn</a></li>
+        <li><a href="https://www.linkedin.com/in/brendannlee">LinkedIn</a></li>
         <li><a class="email" data-u="bnlee1030" data-d="gmail.com">Email</a></li>
       </ul>
 
@@ -174,33 +179,33 @@
       <h2>Publications</h2>
       <p class="h2-note">Published by CME Group</p>
       <ol class="papers">
-        <li><time datetime="2026">2026</time><a href="https://www.cmegroup.com/articles/2026/beyond-the-basis-trade-spreading-cash-and-futures-using-treasury-link.html" rel="noopener"><cite>Beyond the Basis Trade: Spreading Cash and Futures Using Treasury Link</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2026/hedging-sub-investment-grade-debt-with-leveraged-loans-futures.html" rel="noopener"><cite>Hedging Sub-Investment Grade Debt with Leveraged Loan Futures</cite></a></li>
-        <li><time datetime="2025">2025</time><a href="https://www.cmegroup.com/articles/2025/using-f-tiie-futures-to-trade-banco-de-mexico-policy-decisions.html" rel="noopener"><cite>Using F-TIIE Futures to Trade Banco de México Policy Decisions</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2025/clarification-on-cme-stir-block-amendments.html" rel="noopener"><cite>Clarification on CME STIR Block Amendments</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2025/navigating-economic-headwind-with-13-week-t-bill-futures.html" rel="noopener"><cite>Navigating Economic Headwinds with 13-Week T-Bill Futures</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2025/mexican-f-tiie-futures-and-fx-hedging.html" rel="noopener"><cite>Mexican F-TIIE Futures and FX Hedging</cite></a></li>
-        <li><time datetime="2024">2024</time><a href="https://www.cmegroup.com/articles/2024/understanding-eur-usd-cross-currency-basis-futures.html" rel="noopener"><cite>Understanding EUR/USD Cross-Currency Basis Futures</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2024/sr3-tbf3-exposure-periods.html" rel="noopener"><cite>SR3 and TBF3 Exposure Periods</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2024/soaking-up-the-t-bill-spill-using-treasury-bill-futures-to-hedge-rate-cuts.html" rel="noopener"><cite>Soaking up the T-Bill Spill</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2024/staying-ahead-of-the-yield-curve.html" rel="noopener"><cite>Staying Ahead of the Yield Curve</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2024/micro-treasury-futures-vs-yield-futures.html" rel="noopener"><cite>Micro Treasury Futures vs. Yield Futures</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2024/spreading-treasury-yield-futures.html" rel="noopener"><cite>Spreading Treasury Yield Futures</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2024/understanding-yield-futures.html" rel="noopener"><cite>Understanding Yield Futures</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2024/calculating-us-treasury-futures-conversion-factors.html" rel="noopener"><cite>Calculating U.S. Treasury Futures Conversion Factors</cite></a></li>
-        <li><time datetime="2023">2023</time><a href="https://www.cmegroup.com/articles/2023/understanding-us-t-bill-futures-spreads.html" rel="noopener"><cite>Understanding U.S. T-Bill Futures Spreads</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2023/us-t-bill-synthetic-price-history.html" rel="noopener"><cite>U.S. T-Bill Synthetic Price History</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/articles/2023/understanding-13-week-treasury-bill-futures.html" rel="noopener"><cite>Understanding 13-Week Treasury Bill Futures</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/trading/interest-rates/us-treasury-futures-delivery-process.html" rel="noopener"><cite>The Treasury Futures Delivery Process, Edition 8</cite></a></li>
-        <li><span></span><a href="https://www.cmegroup.com/education/articles-and-reports/understanding-sofr-futures" rel="noopener"><cite>Understanding SOFR Futures</cite></a></li>
+        <li><time datetime="2026">2026</time><a href="https://www.cmegroup.com/articles/2026/beyond-the-basis-trade-spreading-cash-and-futures-using-treasury-link.html"><cite>Beyond the Basis Trade: Spreading Cash and Futures Using Treasury Link</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2026/hedging-sub-investment-grade-debt-with-leveraged-loans-futures.html"><cite>Hedging Sub-Investment Grade Debt with Leveraged Loan Futures</cite></a></li>
+        <li><time datetime="2025">2025</time><a href="https://www.cmegroup.com/articles/2025/using-f-tiie-futures-to-trade-banco-de-mexico-policy-decisions.html"><cite>Using F-TIIE Futures to Trade Banco de México Policy Decisions</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2025/clarification-on-cme-stir-block-amendments.html"><cite>Clarification on CME STIR Block Amendments</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2025/navigating-economic-headwind-with-13-week-t-bill-futures.html"><cite>Navigating Economic Headwinds with 13-Week T-Bill Futures</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2025/mexican-f-tiie-futures-and-fx-hedging.html"><cite>Mexican F-TIIE Futures and FX Hedging</cite></a></li>
+        <li><time datetime="2024">2024</time><a href="https://www.cmegroup.com/articles/2024/understanding-eur-usd-cross-currency-basis-futures.html"><cite>Understanding EUR/USD Cross-Currency Basis Futures</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2024/sr3-tbf3-exposure-periods.html"><cite>SR3 and TBF3 Exposure Periods</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2024/soaking-up-the-t-bill-spill-using-treasury-bill-futures-to-hedge-rate-cuts.html"><cite>Soaking up the T-Bill Spill</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2024/staying-ahead-of-the-yield-curve.html"><cite>Staying Ahead of the Yield Curve</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2024/micro-treasury-futures-vs-yield-futures.html"><cite>Micro Treasury Futures vs. Yield Futures</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2024/spreading-treasury-yield-futures.html"><cite>Spreading Treasury Yield Futures</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2024/understanding-yield-futures.html"><cite>Understanding Yield Futures</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2024/calculating-us-treasury-futures-conversion-factors.html"><cite>Calculating U.S. Treasury Futures Conversion Factors</cite></a></li>
+        <li><time datetime="2023">2023</time><a href="https://www.cmegroup.com/articles/2023/understanding-us-t-bill-futures-spreads.html"><cite>Understanding U.S. T-Bill Futures Spreads</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2023/us-t-bill-synthetic-price-history.html"><cite>U.S. T-Bill Synthetic Price History</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/articles/2023/understanding-13-week-treasury-bill-futures.html"><cite>Understanding 13-Week Treasury Bill Futures</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/trading/interest-rates/us-treasury-futures-delivery-process.html"><cite>The Treasury Futures Delivery Process, Edition 8</cite></a></li>
+        <li><span></span><a href="https://www.cmegroup.com/education/articles-and-reports/understanding-sofr-futures"><cite>Understanding SOFR Futures</cite></a></li>
       </ol>
 
       <h3 class="papers-sub">Guides &amp; tools</h3>
       <ul class="papers papers--guides">
-        <li><span>Tool</span><a href="https://www.cmegroup.com/tools-information/quikstrike/treasury-watch.html" rel="noopener"><cite>Treasury Watch</cite></a></li>
-        <li><span>Guide</span><a href="https://www.cmegroup.com/trading/interest-rates/interest-rates-quick-reference-guide.html" rel="noopener"><cite>Interest Rates Quick Reference Guide</cite></a></li>
-        <li><span>PDF</span><a href="https://www.cmegroup.com/trading/interest-rates/files/stir-inter-commodity-spreads-overview.pdf" rel="noopener"><cite>STIR Inter-Commodity Spreads Overview</cite></a></li>
-        <li><span>PDF</span><a href="https://www.cmegroup.com/trading/interest-rates/files/mexican-f-tiie-settlement-methodology.pdf" rel="noopener"><cite>Mexican F-TIIE Settlement Methodology</cite></a></li>
+        <li><span>Tool</span><a href="https://www.cmegroup.com/tools-information/quikstrike/treasury-watch.html"><cite>Treasury Watch</cite></a></li>
+        <li><span>Guide</span><a href="https://www.cmegroup.com/trading/interest-rates/interest-rates-quick-reference-guide.html"><cite>Interest Rates Quick Reference Guide</cite></a></li>
+        <li><span>PDF</span><a href="https://www.cmegroup.com/trading/interest-rates/files/stir-inter-commodity-spreads-overview.pdf"><cite>STIR Inter-Commodity Spreads Overview</cite></a></li>
+        <li><span>PDF</span><a href="https://www.cmegroup.com/trading/interest-rates/files/mexican-f-tiie-settlement-methodology.pdf"><cite>Mexican F-TIIE Settlement Methodology</cite></a></li>
       </ul>
 
       <h2>Education</h2>

@@ -1,4 +1,4 @@
-/* Bend-swim: for a fish painted mid-curl (the big carp on the right).
+/* Bend-swim: for a fish painted mid-curl (the two big carp, Music and About).
    Instead of pushing the body sideways, this bends it along its spine like a
    real fish: as it swims, the curl relaxes toward straight and the tail beats
    past the middle to the other side.
@@ -78,6 +78,7 @@
     // mesh over the sprite, in sprite coordinates
     const cols = Math.ceil(box.w / GRID) + 1, rows = Math.ceil(box.h / GRID) + 1;
     const N = cols * rows;
+    if (N > 65535) return null; // mesh indices are 16-bit
     const sArr = new Float32Array(N), qx = new Float32Array(N), qy = new Float32Array(N);
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const k = j * cols + i, x = box.x + Math.min(i * GRID, box.w), y = box.y + Math.min(j * GRID, box.h);
@@ -111,7 +112,6 @@
       const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
       idx.set([a, b, c, b, d, c], n); n += 6;
     }
-    if (N > 65535) return null;
 
     let U = {}, posBuf;
     try {
@@ -187,8 +187,6 @@
       },
       pause() { cancelAnimationFrame(raf); raf = 0; },
       stop() { cancelAnimationFrame(raf); raf = 0; fishEl.classList.remove("gl-swim"); phase = finPhase = 0; },
-      // for previews/tests: draw one frame at a given state
-      frame(p, a) { phase = p; amp = a; draw(); },
     };
   };
 })();

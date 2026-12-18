@@ -2,17 +2,17 @@
    Data lives in js/places-data.js; country shapes in assets/world.json
    (built by tools/map/build-map.mjs). */
 (() => {
-  const SITE = new URL("../", document.currentScript.src); // the site's root
-  const nav = (path) => (window.pondNav ? window.pondNav.href(path) : `#/${path}`);
-  const go = (path) => (window.pondNav ? window.pondNav.go(path) : (location.hash = `#/${path}`));
+  // helpers shared from js/pond.js (it loads after this file, so look them up when used)
+  const nav = (path) => window.pondNav.href(path);
+  const go = (path) => window.pondNav.go(path);
+  const esc = (s) => window.pondNav.esc(s);
   const P = window.PLACES || { visited: [], trips: [], REGION_ORDER: [] };
   const visited = new Map(P.visited.map((v) => [v.id, v]));
   const tripFor = (id) => P.trips.find((t) => (t.countries || []).includes(id));
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const SMALL = 6; // a visited place narrower than this (map px) also gets an ink dot
 
   let world = null;
-  const loadWorld = () => (world ||= fetch(new URL("assets/world.json", SITE)).then((r) => r.json()));
+  const loadWorld = () => (world ||= fetch(new URL("assets/world.json", window.pondNav.site)).then((r) => r.json()));
 
   /* ---------- the map ---------- */
   async function drawMap() {
@@ -126,20 +126,20 @@
     const t = P.trips.find((x) => x.slug === slug);
     if (!t) {
       sec.dataset.title = "Not found";
-      sec.innerHTML = `<div class="section__fish"><img src="${new URL("assets/fish-blog.webp", SITE)}" alt=""></div>
+      sec.innerHTML = `${window.pondNav.fishImg}
         <h1>Not found</h1><p class="lede">There’s no trip at this address. <a data-nav="blog" href="${nav("blog")}">See all places</a></p>`;
       return;
     }
     sec.dataset.title = t.title;
     const where = (t.countries || []).map((id) => visited.get(id)?.name).filter(Boolean).join(", ");
     sec.innerHTML = `
-      <div class="section__fish"><img src="${new URL("assets/fish-blog.webp", SITE)}" alt=""></div>
+      ${window.pondNav.fishImg}
       <p class="eyebrow"><a data-nav="blog" href="${nav("blog")}">Places</a></p>
       <h1>${esc(t.title)}</h1>
       <p class="trip__meta">${[t.date, where].filter(Boolean).map(esc).join(" · ")}</p>
       ${t.summary ? `<p class="lede">${esc(t.summary)}</p>` : ""}
       ${(t.body || []).map((p) => `<p>${esc(p)}</p>`).join("")}
-      ${(t.photos || []).map((ph) => `<figure class="trip__photo"><img src="${esc(new URL(ph.src, SITE))}" alt="${esc(ph.caption || "")}" loading="lazy">${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}`;
+      ${(t.photos || []).map((ph) => `<figure class="trip__photo"><img src="${esc(new URL(ph.src, window.pondNav.site))}" alt="${esc(ph.caption || "")}" loading="lazy">${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}`;
   }
 
   document.addEventListener("section:show", (e) => {

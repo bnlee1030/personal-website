@@ -26,9 +26,9 @@ P = np.clip(P.astype(np.float32) * (206.0 / illum)[..., None], 0, 255).astype(np
 OUTLINES = "tools/fish-outlines.jpg"
 SHOT_SCALE, SHOT_TX, SHOT_TY = 0.7492, 0.0, -105.2
 # a point inside each fish, in screenshot pixels
-SEEDS = {"about": (500, 470), "music": (1100, 300), "work": (650, 670), "blog": (480, 150)}
+SEEDS = {"about": (500, 470), "music": (1100, 300), "professional": (650, 670), "blog": (480, 150)}
 # each fish's head (painting px): the point it sways around and swims from
-HEADS = {"about": (1112, 655), "music": (1158, 428), "work": (1082, 1075), "blog": (848, 362)}
+HEADS = {"about": (1112, 655), "music": (1158, 428), "professional": (1082, 1075), "blog": (848, 362)}
 
 shot = cv2.imread(OUTLINES).astype(int)
 sb, sg, sr = shot[..., 0], shot[..., 1], shot[..., 2]

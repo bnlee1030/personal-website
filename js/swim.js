@@ -115,14 +115,14 @@
     canvas.style.cssText = `left:${-MARGIN}px;top:${-MARGIN}px;width:${canvas.width}px;height:${canvas.height}px`;
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true });
     if (!gl) return null;
-    let prog, U = {};
+    const U = {};
     try {
       const sh = (type, src) => {
         const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
         return s;
       };
-      prog = gl.createProgram();
+      const prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
       gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
       gl.linkProgram(prog); gl.useProgram(prog);

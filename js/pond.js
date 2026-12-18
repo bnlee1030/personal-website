@@ -25,7 +25,13 @@
     history.pushState(null, "", href(path));
     route(true);
   }
-  window.pondNav = { href, go, site: SITE };
+  // links marked data-nav="<path>" become real links (or #/ links) and open in place
+  const wire = (root = document) => root.querySelectorAll("a[data-nav]").forEach((a) => { a.href = href(a.dataset.nav); });
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // the swimming blog fish at the top of a blog page, trip page or "Not found"
+  const fishImg = `<div class="section__fish"><img src="${new URL("assets/fish-blog.webp", SITE)}" alt=""></div>`;
+  // shared with js/places.js and js/posts.js (which load first and use it once the page is shown)
+  window.pondNav = { href, go, wire, esc, fishImg, site: SITE };
 
   /* ---------- visitor counts ----------
      GoatCounter (goatcounter.com): free, no cookies, no tracking of individuals,
@@ -47,8 +53,6 @@
     };
   })();
   if (PATHS && location.hash.startsWith("#/")) history.replaceState(null, "", href(location.hash.slice(2)));
-  // links marked data-nav="<path>" become real links (or #/ links) and open in place
-  const wireLinks = (root = document) => root.querySelectorAll("a[data-nav]").forEach((a) => { a.href = href(a.dataset.nav); });
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-nav]");
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -59,7 +63,6 @@
   const pond = document.getElementById("pond");
   const stage = document.getElementById("stage");
   const ripples = document.getElementById("ripples");
-  const bgImg = stage.querySelector(".stage__bg");
   const signature = document.getElementById("signature");
   const shore = document.getElementById("shore");
   const shoreBg = shore.querySelector(".shore__bg");
@@ -84,15 +87,10 @@
   const hitOrder = fishEls.map((el) => fish[el.dataset.fish]).reverse();
 
   /* ---------- evening: moonlit from 7pm to 6am, visitor's local time ----------
-     Preview either look any time with ?mode=evening or ?mode=day. */
-  function isEvening() {
-    const forced = new URLSearchParams(location.search).get("mode");
-    if (forced === "evening" || forced === "day") return forced === "evening";
-    const h = new Date().getHours();
-    return h >= 19 || h < 6;
-  }
-  const applyMode = () => body.classList.toggle("evening", isEvening());
-  applyMode();
+     Preview either look any time with ?mode=evening or ?mode=day. The check
+     itself (window.isEvening) is in index.html, so the look is right before
+     the first paint. */
+  const applyMode = () => window.isEvening && body.classList.toggle("evening", window.isEvening());
   setInterval(applyMode, 5 * 60 * 1000); // pick up dusk/dawn if the page stays open
 
   /* ---------- layout: fit the painting to the viewport ----------
@@ -100,9 +98,10 @@
      fish swim up the screen and the painting fills it instead of sitting in a
      thin band. Seen from above, a pond has no "up", so nothing looks wrong. */
   let scale = 0.5, tx = 0, ty = 0, rotated = false;
+  const tall = matchMedia("(max-aspect-ratio: 3/4)");
   function layout() {
     const vw = innerWidth, vh = innerHeight;
-    rotated = vw / vh < 0.75;
+    rotated = tall.matches; // same test as the <picture> that picks the background
     body.classList.toggle("rotated", rotated);
     const small = vw < 560;
     const top = small ? 60 : 72, bottom = small ? 56 : 80, side = small ? 8 : 40;
@@ -125,10 +124,8 @@
     stage.style.setProperty("--tx", tx + "px");
     stage.style.setProperty("--ty", (rotated ? ty + W * scale : ty) + "px");
     stage.style.setProperty("--rot", rotated ? "-90deg" : "0deg");
-    // the signature would read sideways when turned: swap in a copy without it
-    // and show the signature upright in the corner instead
-    const bgSrc = new URL(rotated ? "assets/background-nosig.webp" : "assets/background.webp", SITE).href;
-    if (bgImg.src !== bgSrc) bgImg.src = bgSrc;
+    // the painted signature would read sideways when turned, so the background
+    // is a copy without it and the signature is shown upright in the corner
     signature.style.width = Math.round(112 * scale) + "px";
   }
   addEventListener("resize", layout);
@@ -186,6 +183,8 @@
   }
 
   let busy = false;
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  let cursor = null; // where the pointer is over the pond (painting px), for the fish to notice
   pond.addEventListener("pointermove", (e) => {
     if (busy || e.pointerType === "touch") return;
     const p = toPainting(e);
@@ -255,8 +254,8 @@
   };
   // how far each tail sweeps side to side, as a fraction of body length
   const TAIL_SWEEP = { about: .075, music: .075, professional: .05, blog: .045 };
-  // the curled carp bends along its spine instead: it uncurls as it swims and
-  // its tail beats past straight to the other side (js/swim-bend.js)
+  // the two big carp bend along their spines instead: they uncurl as they swim
+  // and the tail beats past straight to the other side (js/swim-bend.js)
   const BEND = { music: { straighten: .62, beat: .5 }, about: { straighten: .55, beat: .42 } };
   const swimmers = {};
   function swimmerFor(f) {
@@ -345,7 +344,6 @@
   const NOTICE_RADIUS = 520;   // painting px
   const LEAN = 14;             // furthest a fish edges toward you, painting px
   const TURN = 2.2;            // furthest it turns, degrees
-  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const motion = Object.values(fish).map((f) => {
     const cs = f.el.style;
     return {
@@ -357,7 +355,7 @@
       x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0, tx: 0, ty: 0, tr: 0,
     };
   });
-  let cursor = null, rafId = 0;
+  let rafId = 0;
 
   function setTargets() {
     for (const m of motion) {
@@ -404,6 +402,10 @@
 
   /* ---------- views ---------- */
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Each navigation gets a number. Showing a page waits on animations, and if
+  // another navigation starts meanwhile, the older one stops at its next wait
+  // instead of finishing on top of the newer one.
+  let navId = 0;
   let current = null; // null = pond, else section name
   let parentOf = null; // for a page inside a section (a trip), that section
   const backLink = document.querySelector(".back");
@@ -413,6 +415,7 @@
   // section's own); sub: extra detail, e.g. the trip slug for a trip page
   async function showSection(name, animate, page = name, sub = "") {
     const f = fish[name];
+    const id = ++navId, stale = () => id !== navId;
     busy = true;
     cursor = null; setTargets(); kick();
     if (animate && current === null && !reduceMotion) {
@@ -420,13 +423,15 @@
       light(name);
       leftBy = f;
       await Promise.race([swimOff(f), wait(700)]);
+      if (stale()) return;
       const sh = screenHeading(f);
       pond.style.transform = `translate(${-sh.x * 6}vw, ${-sh.y * 6}vh) scale(1.03)`;
       pond.classList.add("away");
       await wait(450);
+      if (stale()) return;
     } else {
       pond.classList.add("away");
-      if (current !== null) { shore.classList.remove("shown"); await wait(350); }
+      if (current !== null) { shore.classList.remove("shown"); await wait(350); if (stale()) return; }
     }
 
     // let other scripts fill the page in before it appears (js/places.js)
@@ -457,11 +462,15 @@
   }
 
   async function showPond(animate) {
-    if (current === null) return;
+    const id = ++navId, stale = () => id !== navId;
+    if (current === null && !body.classList.contains("leaving")) return;
     busy = true;
     shore.classList.remove("shown");
     await wait(animate ? 450 : 0);
+    if (stale()) return;
     shore.hidden = true;
+    body.classList.remove("leaving");
+    light(null);
     pond.style.transform = "";
     pond.classList.remove("away");
     body.dataset.view = "pond";
@@ -470,7 +479,7 @@
     current = null;
     document.title = SITE_TITLE;
     await wait(animate ? 600 : 0);
-    busy = false;
+    if (!stale()) busy = false;
   }
 
   function route(animate) {
@@ -487,7 +496,7 @@
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && current !== null) go(parentOf || "");
   });
-  wireLinks();
+  wire();
   // email links are put together here, so the address isn't sitting in the
   // page source for spam bots to collect
   document.querySelectorAll("a.email").forEach((a) => { a.href = `mailto:${a.dataset.u}@${a.dataset.d}`; });
