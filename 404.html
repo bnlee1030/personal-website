@@ -16,12 +16,11 @@
     .shore__bg { background-image: url(/assets/background.webp); }
     .lost { padding-top: 22vh; }
     .lost .section__fish { width: 200px; opacity: 1; }
+    /* unslop-anything-ignore reduced-motion */ /* covered by the reduced-motion rule in style.css */
     .lost .section__fish img { animation: sway 9s ease-in-out infinite, drift 14s ease-in-out infinite; }
   </style>
 </head>
 <body data-view="section">
-  <script>(function(){var m=new URLSearchParams(location.search).get("mode"),h=new Date().getHours();
-    if(m?m==="evening":(h>=19||h<6))document.body.classList.add("evening");})();</script>
   <header class="mark">
     <a href="/" class="mark__link" aria-label="Brendan Lee, home">
       <img class="seal" src="/assets/stamp.webp" alt="" width="36" height="36">

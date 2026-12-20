@@ -94,6 +94,40 @@ fs.writeFileSync(path.join(ROOT, "js", "posts-data.js"),
   "window.POSTS = " + JSON.stringify(POSTS.map(({ article, ...p }) => p), null, 2) + ";\n");
 console.log(`${POSTS.length} post(s) -> js/posts-data.js`);
 for (const p of POSTS) PAGES.push({ path: `blog/${p.slug}`, title: `${p.title} · Brendan Lee`, description: p.summary, post: p });
+// The Blog page's lists, written into its built page so they read without
+// scripts (js/places.js and js/posts.js redraw them the same way).
+const PLACES = sandbox.window.PLACES || { visited: [], trips: [], REGION_ORDER: [] };
+const tripFor = (id) => (PLACES.trips || []).find((t) => (t.countries || []).includes(id));
+function placesList() {
+  const groups = new Map();
+  for (const v of PLACES.visited) (groups.get(v.region) || groups.set(v.region, []).get(v.region)).push(v);
+  const rank = (r) => { const i = PLACES.REGION_ORDER.indexOf(r); return i < 0 ? 99 : i; };
+  return [...groups.keys()].sort((a, b) => rank(a) - rank(b)).map((r) => {
+    const names = groups.get(r).sort((a, b) => a.name.localeCompare(b.name)).map((v) => {
+      const t = tripFor(v.id);
+      return t ? `<a data-nav="trip/${esc(t.slug)}" href="/trip/${esc(t.slug)}/">${html(v.name)}</a>` : html(v.name);
+    });
+    return `<dt>${html(r)}</dt><dd>${names.join(", ")}</dd>`;
+  }).join("");
+}
+const postsList = () => POSTS.map((p) => `
+      <li><a data-nav="blog/${esc(p.slug)}" href="/blog/${esc(p.slug)}/">
+        <time datetime="${esc(p.date)}">${html(p.dateLabel)}</time>
+        <div><span>${html(p.title)}</span>${p.summary ? `<p>${html(p.summary)}</p>` : ""}</div>
+      </a></li>`).join("");
+
+// A section's own page opens on that section, already shown, so its text is
+// there for readers without scripts, link previews and crawlers. js/pond.js
+// takes over from there. (Trip pages are drawn by js/places.js and still need it.)
+function openSection(html, route) {
+  const swap = (from, to) => { if (!html.includes(from)) throw new Error(`build-pages: "${from}" not found in index.html`); html = html.replace(from, to); };
+  swap('<body data-view="pond">', '<body data-view="section">');
+  swap('<main class="pond" id="pond"', '<main class="pond away" id="pond"');
+  swap('<div class="shore" id="shore" hidden>', '<div class="shore shown" id="shore">');
+  html = html.replace(new RegExp(`(<article class="[^"]*" data-route="${route}"[^>]*?) hidden>`), "$1>");
+  return html;
+}
+
 const index = read("index.html");
 const generated = new Set();
 
@@ -118,6 +152,14 @@ for (const page of PAGES) {
       <div class="section__fish"><img src="${up}assets/fish-blog.webp" alt=""></div>
       ${page.post.article}
     </article>`);
+  }
+  if (page.post) html = openSection(html, "post");
+  else if (!page.path.startsWith("trip/")) html = openSection(html, page.path);
+  if (page.path === "blog") {
+    html = html
+      .replace('<b id="places-count"></b>', `<b id="places-count">${PLACES.visited.length}</b>`)
+      .replace('<dl class="places-list" id="places-list"></dl>', `<dl class="places-list" id="places-list">${placesList()}</dl>`);
+    if (POSTS.length) html = html.replace('<ol class="posts" id="posts-list"></ol>', `<ol class="posts" id="posts-list">${postsList()}\n      </ol>`);
   }
   const out = path.join(ROOT, page.path, "index.html");
   fs.mkdirSync(path.dirname(out), { recursive: true });

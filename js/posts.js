@@ -8,7 +8,11 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const cache = new Map();
   const load = (slug) => {
-    if (!cache.has(slug)) cache.set(slug, fetch(new URL(`posts/${slug}.html`, SITE)).then((r) => (r.ok ? r.text() : Promise.reject(r.status))));
+    if (!cache.has(slug)) {
+      const p = fetch(new URL(`posts/${slug}.html`, SITE)).then((r) => (r.ok ? r.text() : Promise.reject(r.status)));
+      p.catch(() => cache.delete(slug)); // let a retry fetch it again
+      cache.set(slug, p);
+    }
     return cache.get(slug);
   };
 
@@ -36,13 +40,21 @@
     const notFound = `${fishImg}<h1>Not found</h1><p class="lede">There’s no post at this address. <a data-nav="blog" href="${nav("blog")}">See all writing</a></p>`;
     if (!meta) { sec.innerHTML = notFound; return; }
     sec.innerHTML = fishImg + `<h1>${esc(meta.title)}</h1>`;
-    load(slug).then((html) => {
+    const show = () => load(slug).then((html) => {
       if (sec.dataset.slug !== slug) return;
       sec.innerHTML = fishImg + html;
-      // links inside the post that move within the site
-      sec.querySelectorAll("a[data-nav]").forEach((a) => (a.href = nav(a.dataset.nav)));
-    }).catch(() => { if (sec.dataset.slug === slug) sec.innerHTML = notFound; });
+      wire(sec);
+    }).catch(() => {
+      // the post exists; it just didn't arrive (offline, flaky connection)
+      if (sec.dataset.slug !== slug) return;
+      sec.innerHTML = fishImg + `<h1>${esc(meta.title)}</h1><p class="lede">This post didn’t load. Check your connection, then <a href="${nav(`blog/${slug}`)}" class="retry">try again</a>.</p>`;
+      sec.querySelector(".retry").addEventListener("click", (e) => { e.preventDefault(); show(); });
+    });
+    show();
   }
+
+  // links inside a post that move within the site
+  const wire = (sec) => sec.querySelectorAll("a[data-nav]").forEach((a) => (a.href = nav(a.dataset.nav)));
 
   document.addEventListener("section:show", (e) => {
     const { name, page, sub } = e.detail;

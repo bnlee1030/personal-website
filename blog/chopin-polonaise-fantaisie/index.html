@@ -24,12 +24,9 @@
   <link rel="preload" as="image" href="../../assets/background.webp" media="(min-aspect-ratio: 3/4)">
   <link rel="preload" as="image" href="../../assets/background-nosig.webp" media="(max-aspect-ratio: 3/4)">
   <link rel="stylesheet" href="../../css/style.css">
+  <script>document.documentElement.classList.add("js")</script>
 </head>
-<body data-view="pond">
-  <!-- set the evening look before the first paint (js/pond.js keeps it up to date) -->
-  <script>(function(){var m=new URLSearchParams(location.search).get("mode"),h=new Date().getHours();
-    if(m?m==="evening":(h>=19||h<6))document.body.classList.add("evening");})();</script>
-
+<body data-view="section">
   <!-- Water ripple used on the fish. Kept tiny so it stays cheap. -->
   <svg class="defs" aria-hidden="true" width="0" height="0">
     <filter id="water" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
@@ -48,28 +45,30 @@
   </header>
 
   <!-- ============ THE POND (home) ============ -->
-  <main class="pond" id="pond" aria-label="Home">
+  <main class="pond away" id="pond" aria-label="Home">
     <div class="stage" id="stage">
       <img class="stage__bg" src="../../assets/background.webp" alt="" draggable="false">
       <div class="ripples" id="ripples" aria-hidden="true"></div>
 
-      <!-- Each fish is a link. Positions are in painting pixels (see assets/fish.json). -->
-      <a class="fish" href="/blog" data-nav="blog"  data-fish="blog"  style="--x:441;--y:285;--w:407;--h:107;--px:100.0%;--py:72.0%;--dur:9s;--delay:-2s"
-         data-heading="1,0.06" aria-label="Blog">
-        <span class="fish__sway"><img src="../../assets/fish-blog.webp" alt="" draggable="false"></span>
-        <span class="fish__label" style="--lx:-12%;--ly:84%">Blog</span>
-      </a>
-      <a class="fish" href="/about" data-nav="about" data-fish="about" style="--x:117;--y:504;--w:1003;--h:428;--px:99.2%;--py:35.3%;--dur:11s;--delay:0s"
+      <!-- Each fish is a link. Positions are in painting pixels (see assets/fish.json).
+           Kept in the menu's order; later fish sit on top. Keyboard focus goes
+           through the menu below, which lights the matching fish. -->
+      <a class="fish" tabindex="-1" href="/about" data-nav="about" data-fish="about" style="--x:117;--y:504;--w:1003;--h:428;--px:99.2%;--py:35.3%;--dur:11s;--delay:0s"
          data-heading="1,-0.12" aria-label="About me">
         <span class="fish__sway"><img src="../../assets/fish-about.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:48%;--ly:35%">About me</span>
       </a>
-      <a class="fish" href="/music" data-nav="music" data-fish="music" style="--x:1159;--y:382;--w:506;--h:594;--px:-0.2%;--py:7.7%;--dur:10s;--delay:-5s"
+      <a class="fish" tabindex="-1" href="/blog" data-nav="blog"  data-fish="blog"  style="--x:441;--y:285;--w:407;--h:107;--px:100.0%;--py:72.0%;--dur:9s;--delay:-2s"
+         data-heading="1,0.06" aria-label="Blog">
+        <span class="fish__sway"><img src="../../assets/fish-blog.webp" alt="" draggable="false"></span>
+        <span class="fish__label" style="--lx:-12%;--ly:84%">Blog</span>
+      </a>
+      <a class="fish" tabindex="-1" href="/music" data-nav="music" data-fish="music" style="--x:1159;--y:382;--w:506;--h:594;--px:-0.2%;--py:7.7%;--dur:10s;--delay:-5s"
          data-heading="-1,-0.35" aria-label="Music">
         <span class="fish__sway"><img src="../../assets/fish-music.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:46%;--ly:6%">Music</span>
       </a>
-      <a class="fish" href="/professional" data-nav="professional" data-fish="professional" style="--x:658;--y:855;--w:426;--h:273;--px:99.5%;--py:80.6%;--dur:8s;--delay:-3s"
+      <a class="fish" tabindex="-1" href="/professional" data-nav="professional" data-fish="professional" style="--x:658;--y:855;--w:426;--h:273;--px:99.5%;--py:80.6%;--dur:8s;--delay:-3s"
          data-heading="1,0.3" aria-label="Professional">
         <span class="fish__sway"><img src="../../assets/fish-work.webp" alt="" draggable="false"></span>
         <span class="fish__label" style="--lx:-22%;--ly:67%">Professional</span>
@@ -90,12 +89,11 @@
   </main>
 
   <!-- ============ SECTIONS ("other parts of the pond") ============ -->
-  <div class="shore" id="shore" hidden>
+  <div class="shore shown" id="shore">
     <div class="shore__bg" aria-hidden="true"></div>
 
     <article class="section" data-route="about" hidden>
       <div class="section__fish"><img src="../../assets/fish-about.webp" alt=""></div>
-      <p class="eyebrow">About me</p>
       <h1>Hello, I’m Brendan Lee.</h1>
       <p class="lede">I grew up in New Jersey, studied at Stevens Institute of Technology, and now live in New York City.</p>
       <p>I’ve studied classical piano since I was a child. At the moment I’m working on Scriabin’s <em>Piano Sonata No. 2</em> and Liszt’s <em>Rhapsodie espagnole</em>.</p>
@@ -122,7 +120,7 @@
     </article>
 
     <!-- a single blog post; filled in by js/posts.js (posts/<slug>.html) -->
-    <article class="section section--post" data-route="post" data-slug="chopin-polonaise-fantaisie" hidden>
+    <article class="section section--post" data-route="post" data-slug="chopin-polonaise-fantaisie">
       <div class="section__fish"><img src="../../assets/fish-blog.webp" alt=""></div>
       <p class="eyebrow"><a data-nav="blog" href="/blog">Writing</a></p>
       <h1>Pole or Parisian? The Dual Identity of Chopin’s Polonaise-Fantaisie</h1>

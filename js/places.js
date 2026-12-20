@@ -12,14 +12,22 @@
   const SMALL = 6; // a visited place narrower than this (map px) also gets an ink dot
 
   let world = null;
-  const loadWorld = () => (world ||= fetch(new URL("assets/world.json", SITE)).then((r) => r.json()));
+  const loadWorld = () => (world ||= fetch(new URL("assets/world.json", SITE))
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .catch((err) => { world = null; throw err; })); // a later visit tries again
 
   /* ---------- the map ---------- */
   async function drawMap() {
     const box = document.getElementById("map");
     if (!box || box.dataset.drawn) return;
     box.dataset.drawn = "1";
-    const m = await loadWorld();
+    let m;
+    try { m = await loadWorld(); }
+    catch {
+      delete box.dataset.drawn;
+      box.innerHTML = `<p class="map__failed">The map didn’t load. The list below has every place.</p>`;
+      return;
+    }
     let land = "", ink = "", lines = "", dots = "";
     for (const c of m.countries) {
       const v = visited.get(c.id);

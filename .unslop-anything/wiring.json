@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "targets": [
+    "index.html",
+    "404.html",
+    "css/style.css",
+    "js/pond.js",
+    "js/posts.js",
+    "js/places.js",
+    "tools/build-pages.mjs"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "index.html",
+      "file": "index.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "https://bnlee.com/",
+      "line": 8,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "assets/favicon-32.png",
+      "line": 18,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "assets/favicon-180.png",
+      "line": 19,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 20,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 21,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&display=swap",
+      "line": 22,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "assets/background.webp",
+      "line": 23,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "assets/background-nosig.webp",
+      "line": 24,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "css/style.css",
+      "line": 25,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/",
+      "line": 43,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/blog",
+      "line": 56,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/about",
+      "line": 61,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/music",
+      "line": 66,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/professional",
+      "line": 71,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/about",
+      "line": 83,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/blog",
+      "line": 84,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/music",
+      "line": 85,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/professional",
+      "line": 86,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://letterboxd.com/brendanlee/",
+      "line": 104,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.goodreads.com/user/show/98229815",
+      "line": 105,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "resume.pdf",
+      "line": 139,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.linkedin.com/in/brendannlee",
+      "line": 140,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2026/beyond-the-basis-trade-spreading-cash-and-futures-using-treasury-link.html",
+      "line": 177,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2026/hedging-sub-investment-grade-debt-with-leveraged-loans-futures.html",
+      "line": 178,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2025/using-f-tiie-futures-to-trade-banco-de-mexico-policy-decisions.html",
+      "line": 179,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2025/clarification-on-cme-stir-block-amendments.html",
+      "line": 180,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2025/navigating-economic-headwind-with-13-week-t-bill-futures.html",
+      "line": 181,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2025/mexican-f-tiie-futures-and-fx-hedging.html",
+      "line": 182,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/understanding-eur-usd-cross-currency-basis-futures.html",
+      "line": 183,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/sr3-tbf3-exposure-periods.html",
+      "line": 184,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/soaking-up-the-t-bill-spill-using-treasury-bill-futures-to-hedge-rate-cuts.html",
+      "line": 185,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/staying-ahead-of-the-yield-curve.html",
+      "line": 186,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/micro-treasury-futures-vs-yield-futures.html",
+      "line": 187,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/spreading-treasury-yield-futures.html",
+      "line": 188,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/understanding-yield-futures.html",
+      "line": 189,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2024/calculating-us-treasury-futures-conversion-factors.html",
+      "line": 190,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2023/understanding-us-t-bill-futures-spreads.html",
+      "line": 191,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2023/us-t-bill-synthetic-price-history.html",
+      "line": 192,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/articles/2023/understanding-13-week-treasury-bill-futures.html",
+      "line": 193,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/trading/interest-rates/us-treasury-futures-delivery-process.html",
+      "line": 194,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/education/articles-and-reports/understanding-sofr-futures",
+      "line": 195,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/tools-information/quikstrike/treasury-watch.html",
+      "line": 200,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/trading/interest-rates/interest-rates-quick-reference-guide.html",
+      "line": 201,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/trading/interest-rates/files/stir-inter-commodity-spreads-overview.pdf",
+      "line": 202,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://www.cmegroup.com/trading/interest-rates/files/mexican-f-tiie-settlement-methodology.pdf",
+      "line": 203,
+      "file": "index.html"
+    },
+    {
+      "kind": "link",
+      "value": "/",
+      "line": 215,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "water",
+      "line": 34,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "pond",
+      "line": 50,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "stage",
+      "line": 51,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "ripples",
+      "line": 53,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "signature",
+      "line": 79,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "shore",
+      "line": 92,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "places-count",
+      "line": 115,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "map",
+      "line": 116,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "places-list",
+      "line": 117,
+      "file": "index.html"
+    },
+    {
+      "kind": "id",
+      "value": "posts-list",
+      "line": 120,
+      "file": "index.html"
+    },
+    {
+      "kind": "file",
+      "value": "404.html",
+      "file": "404.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "/assets/favicon-32.png",
+      "line": 8,
+      "file": "404.html"
+    },
+    {
+      "kind": "link",
+      "value": "/assets/favicon-180.png",
+      "line": 9,
+      "file": "404.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 10,
+      "file": "404.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 11,
+      "file": "404.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&display=swap",
+      "line": 12,
+      "file": "404.html"
+    },
+    {
+      "kind": "link",
+      "value": "/css/style.css",
+      "line": 13,
+      "file": "404.html"
+    },
+    {
+      "kind": "link",
+      "value": "/",
+      "line": 26,
+      "file": "404.html"
+    },
+    {
+      "kind": "link",
+      "value": "/",
+      "line": 37,
+      "file": "404.html"
+    },
+    {
+      "kind": "file",
+      "value": "css/style.css",
+      "file": "css/style.css",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "js/pond.js",
+      "file": "js/pond.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "js/posts.js",
+      "file": "js/posts.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "js/places.js",
+      "file": "js/places.js",
+      "line": 1
+    },
+    {
+      "kind": "id",
+      "value": "map-brush",
+      "line": 41,
+      "file": "js/places.js"
+    },
+    {
+      "kind": "id",
+      "value": "map-wash",
+      "line": 45,
+      "file": "js/places.js"
+    },
+    {
+      "kind": "file",
+      "value": "tools/build-pages.mjs",
+      "file": "tools/build-pages.mjs",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "$2",
+      "line": 49,
+      "file": "tools/build-pages.mjs"
+    },
+    {
+      "kind": "link",
+      "value": "/blog",
+      "line": 82,
+      "file": "tools/build-pages.mjs"
+    },
+    {
+      "kind": "link",
+      "value": ")[^",
+      "line": 106,
+      "file": "tools/build-pages.mjs"
+    },
+    {
+      "kind": "route",
+      "value": "about",
+      "line": 22,
+      "file": "tools/build-pages.mjs"
+    },
+    {
+      "kind": "route",
+      "value": "blog",
+      "line": 24,
+      "file": "tools/build-pages.mjs"
+    },
+    {
+      "kind": "route",
+      "value": "music",
+      "line": 26,
+      "file": "tools/build-pages.mjs"
+    },
+    {
+      "kind": "route",
+      "value": "professional",
+      "line": 28,
+      "file": "tools/build-pages.mjs"
+    }
+  ]
+}
