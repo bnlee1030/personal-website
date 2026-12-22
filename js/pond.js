@@ -371,24 +371,32 @@
     f.sway.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
     f.sway.style.rotate = `${(turn + f.look * .02).toFixed(4)}rad`;
     f.sway.style.opacity = fade === 1 ? "" : fade.toFixed(3);
-    if (f.sw) f.sw.draw(f.pose);
+    if (f.sw && !(guest && guest.f === f)) f.sw.draw(f.pose);
   }
 
-  // the small fish at the top of a section page swims the same way
-  const guests = {};  // one drawing per fish, moved to whichever page is showing
+  // The small fish at the top of a section page is the pond's own fish: its
+  // drawing is moved onto the page and back, so opening a page builds nothing.
   let guest = null;
+  function drawGuest() {
+    const f = guest.f, holder = guest.sec.querySelector(".section__fish");
+    if (!holder) return;
+    const ok = !!f.sw && !f.sw.lost;
+    holder.classList.toggle("alive", ok);
+    if (!ok) return;
+    f.sw.attach(holder); // every time: a page that is filled in late replaces its picture
+    f.sw.draw(guest.pose);
+  }
   function updateGuest(dt, t) {
-    const holder = guest.sec.querySelector(".section__fish"), img = holder && holder.querySelector("img");
-    if (!img || !img.complete || !img.naturalWidth) return;
     const f = guest.f;
-    if (guests[f.name] === undefined) guests[f.name] = makeFor(f, img, holder);
-    const sw = guests[f.name];
-    holder.classList.toggle("alive", !!sw && !sw.lost);
-    if (!sw || sw.lost) return;
-    sw.attach(holder); // a page that is filled in late replaces its picture
     guest.t += dt;
     moveBody(guest.pose, dt, t, f, 1.6 * f.len * Math.pow(1 - clamp(guest.t / 1.7), 2), 0, 0);
-    sw.draw(guest.pose);
+    drawGuest();
+  }
+  function setGuest(next) {
+    const old = guest && guest.f;
+    guest = next;
+    if (old && old.sw && (!next || next.f !== old)) { old.sw.attach(old.sway); old.sw.draw(old.pose); }
+    if (next && !reduceMotion) { bringToLife(next.f); drawGuest(); }
   }
 
   let cursor = null, rafId = 0, lastFrame = 0, clock = 0;
@@ -519,9 +527,14 @@
     const firstPage = shore.classList.contains("shown"); // already on screen when the site opened here
     shore.hidden = false;
     if (!firstPage) shore.scrollTop = top;
-    shore.getBoundingClientRect(); // commit start state before transitioning
+    // put the fish in place and let the page paint once, unseen, so the
+    // fade and the swim both start on a free frame
+    setGuest({ f, sec, t: firstPage ? 2 : 0, pose: { ...newPose(), amp: firstPage ? 0 : .8 } });
+    if (!firstPage) {
+      await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 120); });
+      if (stale()) return;
+    }
     shore.classList.add("shown");
-    guest = { f, sec, t: 0, pose: { ...newPose(), amp: firstPage ? 0 : .8 } };
     body.dataset.view = "section";
     body.classList.remove("leaving");
     light(null);
@@ -541,7 +554,7 @@
     shore.classList.remove("shown");
     await wait(animate && current !== null ? 450 : 0); if (stale()) return;
     shore.hidden = true;
-    guest = null;
+    setGuest(null);
     pond.style.transform = "";
     pond.classList.remove("away");
     body.classList.remove("leaving");
@@ -587,7 +600,7 @@
   // clicking one never waits on setup.
   let waking = false;
   function wakeFish() {
-    if (waking || document.readyState !== "complete" || pond.classList.contains("away")) return;
+    if (waking || document.readyState !== "complete") return;
     waking = true;
     const queue = Object.values(fish).filter((f) => f.sw === undefined);
     const next = () => {

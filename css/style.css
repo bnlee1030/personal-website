@@ -230,9 +230,9 @@ body.leaving .stage.has-lit .fish:not(.lit) { opacity: 1; }
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   opacity: 0;
-  transition: opacity .8s ease;
+  transition: opacity .35s ease; /* leaving is quicker than arriving */
 }
-.shore.shown { opacity: 1; }
+.shore.shown { opacity: 1; transition-duration: .8s; }
 .shore[hidden] { display: none; }
 .shore__bg {
   position: fixed; inset: -4%;
@@ -283,7 +283,7 @@ body.leaving .stage.has-lit .fish:not(.lit) { opacity: 1; }
 }
 .section[data-route="music"] .section__fish { width: 170px; }
 .section[data-route="music"] .section__fish img { transform-origin: 5% 10%; }
-.shore.shown .section__fish { animation: swim-in 1.6s var(--ease-out) .1s forwards; }
+.section:not([hidden]) .section__fish { animation: swim-in 1.6s var(--ease-out) .1s forwards; }
 @keyframes swim-in {
   from { opacity: 0; transform: translateX(calc(var(--in, -1) * 120px)); }
   to   { opacity: 1; transform: none; }
