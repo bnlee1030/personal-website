@@ -9,7 +9,7 @@ The home page is an ink painting of four carp. Each fish is a link to one sectio
 | Curling carp (right) | Music |
 | Small golden carp (bottom) | Professional |
 
-The fish sway gently, and now and then a ripple spreads across the water. Hover over a fish (or a name in the menu at the bottom) and the fish lifts, its name appears, and the others fade back. On phones the pond is turned a quarter turn so it fills the screen (the signature is shown upright in the corner), and you just tap a fish. Click a fish and it swims off; the pond drifts away and the section opens on a different part of the pond. "Back to the pond" (or Esc) brings the fish swimming home.
+The fish swim gently in place, and now and then a ripple spreads across the water. Hover over a fish (or a name in the menu at the bottom) and the fish lifts, its name appears, and the others fade back. On phones the pond is turned a quarter turn so it fills the screen (the signature is shown upright in the corner), and you just tap a fish. Click a fish and it swims off; the pond drifts away and the section opens on a different part of the pond. "Back to the pond" (or Esc) brings the fish swimming home.
 
 It is a plain static site with no build step: `index.html`, `css/style.css`, `js/pond.js` and `assets/`.
 
@@ -20,6 +20,8 @@ Every section has its own address: `bnlee.com/about`, `/blog`, `/music`, `/profe
 ```sh
 node tools/build-pages.mjs
 ```
+
+Each of those pages holds only its own section, already showing, so it can be read before any script has loaded; `js/pond.js` fetches the other sections from `index.html` when someone moves on.
 
 **Run this after any change to `index.html` or to the trips in `js/places-data.js`.** Old `#/about`-style links still work and are converted. Away from bnlee.com (the private preview, for example) the site falls back to `#/` addresses on its own. `404.html` is the page GitHub shows for an address that doesn't exist.
 
@@ -58,9 +60,16 @@ python3 tools/extract_fish.py tools/source-painting.jpg assets
 
 If a fish changes size, copy the new numbers from `assets/fish.json` into that fish's `style` in `index.html`.
 
-## Swimming
+## How the fish move
 
-When a fish swims off (or back), `js/swim.js` redraws it with WebGL and bends it along its backbone: a wave runs from head to tail, widest at the tail, and the front fins row. Each fish's backbone is a list of points in `SPINES` in `js/pond.js`. Without WebGL, the fish simply glides.
+`js/swim.js` draws each fish on a fine mesh with WebGL and bends it along its backbone. `js/pond.js` ("how the fish move") decides what to do with it, resting or swimming:
+
+- The body wave follows the shape measured on carp-like swimmers: the head swings a little, the part behind the gills hardly moves, the tail moves most.
+- The tail drives the fish. It covers about 0.7 of its length per beat (`STRIDE`), so the beat always matches the real speed.
+- Resting fish scull gently, row their front fins, drift, and now and then give a lazy stroke or two.
+- A clicked fish coils, kicks and accelerates away along a slight arc; coming home it glides in and curls back into its painted pose.
+
+Each fish's backbone is a list of points in `SPINES`; `STYLE` says how far it straightens and turns. Without WebGL the picture sways gently instead, and visitors who ask their device for reduced motion get a still painting.
 
 ## Writing a blog post
 
@@ -81,7 +90,7 @@ Then run `node tools/build-pages.mjs`. It makes the post's page, adds it to the 
 
 ## Places (Blog page)
 
-The Blog page opens with an ink-wash world map of the countries visited.
+Below the writing, the Blog page has an ink-wash world map of the countries visited.
 
 - **Add a country:** add a line to `visited` in `js/places-data.js` (its ISO number, name and region). The map, the count and the list all update from that one line. Tiny places (Hong Kong, Aruba) automatically get an ink dot so they're visible.
 - **Add a trip page:** add an entry to `trips` in the same file (there's a commented example). Its countries become clickable on the map and in the list, and the trip gets a page at `#/trip/<slug>`. Put photos in `assets/trips/<slug>/`.

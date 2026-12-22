@@ -20,13 +20,12 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
-  font-weight: 300;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 a { color: inherit; }
 img { display: block; }
-.defs { position: absolute; }
 
 /* --- Name / seal, top-left -------------------------------------- */
 .mark {
@@ -45,6 +44,24 @@ img { display: block; }
   font-size: 21px; font-weight: 500; letter-spacing: .04em;
 }
 
+/* --- Section menu, top-right of every page but the pond ---------- */
+.menu {
+  position: fixed; top: 27px; right: 24px; z-index: 20;
+  transition: opacity .6s ease .3s;
+}
+body[data-view="pond"] .menu { opacity: 0; visibility: hidden; transition: none; }
+.menu ul { display: flex; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.menu a {
+  display: block; padding: 6px 0;
+  font-family: var(--display); font-size: 14px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; white-space: nowrap;
+  text-decoration: none; color: var(--ink-soft);
+  border-bottom: 1px solid transparent;
+  transition: color .3s ease;
+}
+.menu a:hover, .menu a:focus-visible { color: var(--ink); }
+.menu a[aria-current] { color: var(--ink); border-bottom-color: var(--seal); }
+
 /* --- The pond ---------------------------------------------------- */
 .pond {
   position: fixed; inset: 0;
@@ -56,7 +73,9 @@ img { display: block; }
   width: 1922px; height: 1381px;
   transform-origin: 0 0;
   transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--rot, 0deg)) scale(var(--s, .5));
+  opacity: 0; transition: opacity .6s ease; /* shown once js/pond.js has fitted it to the screen */
 }
+.stage.ready { opacity: 1; }
 .stage__bg {
   position: absolute; inset: 0; width: 100%; height: 100%;
   user-select: none;
@@ -89,15 +108,16 @@ img { display: block; }
 .fish img {
   width: 100%; height: 100%;
   user-select: none; pointer-events: none;
-  filter: url(#water);
   animation: drift calc(var(--dur) * 1.7) ease-in-out var(--delay) infinite;
   transition: transform .8s var(--ease-out);
 }
-/* while swimming, the fish is drawn by js/swim.js on a canvas */
-.fish .swimmer { position: absolute; pointer-events: none; visibility: hidden; }
-.fish.gl-swim .swimmer { visibility: visible; }
+/* a living fish is drawn by js/swim.js on a canvas over the picture; the
+   picture and its simple sway are the fallback where that isn't possible */
+.swimmer { position: absolute; pointer-events: none; max-width: none; }
+.fish .swimmer { transition: transform .8s var(--ease-out); }
+.fish.alive .fish__sway, .alive img { animation: none !important; }
+.fish.alive img, .section__fish.alive img { visibility: hidden; }
 .fish.swimming { z-index: 3; } /* the fish on the move passes over the others */
-.fish.gl-swim img { visibility: hidden; }
 .evening .fish .swimmer { filter: var(--moon); }
 
 /* rotate gently around the head, so the tail does the swaying */
@@ -113,7 +133,7 @@ img { display: block; }
 
 /* hover / focus / legend highlight */
 .stage.has-lit .fish:not(.lit) { opacity: .45; }
-.fish.lit img { transform: translate(0, -3px) scale(1.012); }
+.fish.lit img, .fish.lit .swimmer { transform: translate(0, -3px) scale(1.012); }
 .fish:focus-visible .fish__label { text-decoration: underline; text-underline-offset: .2em; }
 
 .fish__label {
@@ -252,6 +272,7 @@ body.leaving .stage.has-lit .fish:not(.lit) { opacity: 1; }
 .shore.shown .section > :nth-child(n+5) { transition-delay: .55s; }
 
 .section__fish {
+  position: relative;
   width: 240px; margin: 0 0 18px -8px;
   opacity: 0;
 }
@@ -377,10 +398,19 @@ body.leaving .stage.has-lit .fish:not(.lit) { opacity: 1; }
   content: ""; position: absolute; left: 13px; top: 50%;
   width: 10px; height: 1px; background: currentColor;
 }
-.shore.shown .back { opacity: 1; }
+body[data-view="section"] .back { opacity: 1; }
+body[data-view="pond"] .back { visibility: hidden; transition: none; }
 .back:hover { color: var(--ink); }
 
 body[data-view="section"] .mark__name { opacity: .9; }
+
+/* on section pages, a soft band of paper behind the name so scrolled text
+   fades out underneath it instead of colliding with it */
+body[data-view="section"] .mark::before {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 84px; z-index: -1;
+  background: linear-gradient(rgba(var(--wash), .97) 55%, rgba(var(--wash), 0));
+  pointer-events: none;
+}
 
 @media (max-width: 560px) {
   .mark { top: 16px; left: 16px; }
@@ -390,20 +420,23 @@ body[data-view="section"] .mark__name { opacity: .9; }
   .legend ul { gap: 4px; }
   .legend li + li::before { margin-right: 4px; }
   .legend a { font-size: 12px; letter-spacing: .1em; padding: 6px 2px; }
-  .section { padding: 96px 16px 100px; font-size: 17px; }
+  /* two rows at the top: name and Back, then the menu, so nothing covers the text */
+  .menu { top: 58px; left: 16px; right: 16px; }
+  .menu ul { justify-content: space-between; gap: 8px; }
+  .menu a { font-size: 13px; letter-spacing: .08em; }
+  body[data-view="section"] .mark::before { height: 112px; background: linear-gradient(rgb(var(--wash)) 84%, rgba(var(--wash), 0)); }
+  .section { padding: 124px 16px 72px; font-size: 17px; }
   .section__fish { width: 180px; }
   .section h3 { font-size: 25px; }
   .papers li { grid-template-columns: 1fr; gap: 2px; }
   .papers cite { font-size: 20px; }
   .posts a { grid-template-columns: 1fr; gap: 2px; }
   .posts span { font-size: 22px; }
-  .back { left: 16px; bottom: 16px; }
+  .back { position: fixed; left: auto; right: 10px; top: 14px; bottom: auto; z-index: 21; padding-right: 10px; background: none; backdrop-filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fish__sway, .fish img, .section__fish img { animation: none !important; }
-  .fish img { filter: none; }
-  .evening .fish img { filter: var(--moon); }
   .ripple { display: none; }
   .pond, .shore, .section > * { transition-duration: .3s !important; }
 }
@@ -426,9 +459,8 @@ body.evening {
 body { transition: background-color 1.2s ease; }
 /* dim and cool the painting and fish (not the stage, so names stay bright) */
 .evening .stage__bg { filter: var(--moon); }
-.evening .fish img { filter: url(#water) var(--moon); }
+.evening .fish img { filter: var(--moon); }
 body.evening { --moon: brightness(.5) saturate(.5) sepia(.25) hue-rotate(175deg) saturate(1.3) contrast(1.05); }
-body.evening { font-weight: 400; }
 .evening .stage.has-lit .fish:not(.lit) { opacity: .6; }
 /* a faint pool of moonlight, upper right */
 .evening .pond::after {
@@ -447,19 +479,12 @@ body.evening { font-weight: 400; }
 .evening .seal { filter: brightness(.85) saturate(.9); }
 .evening .signature { filter: brightness(.55) saturate(.6); }
 .evening .shore__bg { filter: blur(1.5px) brightness(.45) saturate(.5); opacity: .5; }
-.evening .section__fish img { filter: brightness(.62) saturate(.6); }
+.evening .section__fish img, .evening .section__fish .swimmer { filter: brightness(.62) saturate(.6); }
 .evening .legend a.lit, .evening .legend a:hover { color: #f3f6fa; }
 
-/* on section pages, a soft band of paper behind the name so scrolled text
-   fades out underneath it instead of colliding with it */
-body[data-view="section"] .mark::before {
-  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 84px; z-index: -1;
-  background: linear-gradient(rgba(var(--wash), .97) 55%, rgba(var(--wash), 0));
-  pointer-events: none;
-}
-
 /* --- Blog: Places map ------------------------------------------- */
-.section--blog .eyebrow { margin-top: 8px; }
+.section--blog h1 + h2 { margin-top: 28px; }
+.section--blog h2 + .posts { margin-top: 0; }
 .count { margin: 2px 0 0; font-family: var(--display); font-size: 20px; color: var(--ink-soft); }
 .count b { font-size: 34px; font-weight: 500; color: var(--ink); margin-right: 6px; }
 .map {

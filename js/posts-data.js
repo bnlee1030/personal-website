@@ -6,6 +6,6 @@ window.POSTS = [
     "date": "2026-05",
     "dateLabel": "May 2026",
     "summary": "Chopin’s Polonaise-Fantaisie wavers between a heroic Polish dance and a private, dreamlike fantasy. An essay on what that double identity says about a composer suspended between Poland and Paris.",
-    "minutes": 9
+    "minutes": 8
   }
 ];

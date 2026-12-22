@@ -1,7 +1,9 @@
 // Gives every section its own address, so search engines can find it:
 // writes about/index.html, blog/index.html, music/index.html,
 // professional/index.html (and trip/<slug>/index.html for each trip) as copies
-// of index.html with that page's title, description and link preview, plus
+// of index.html with that page's title, description and link preview, and only
+// that page's section in it, already showing (so it can be read before, or
+// without, any script; js/pond.js fetches the other sections when needed), plus
 // sitemap.xml and robots.txt. Blog posts (posts/*.md) become pages at
 // blog/<slug>/, with the list in js/posts-data.js and each post's text in
 // posts/<slug>.html.
@@ -95,12 +97,55 @@ fs.writeFileSync(path.join(ROOT, "js", "posts-data.js"),
 console.log(`${POSTS.length} post(s) -> js/posts-data.js`);
 for (const p of POSTS) PAGES.push({ path: `blog/${p.slug}`, title: `${p.title} · Brendan Lee`, description: p.summary, post: p });
 const index = read("index.html");
+// which part of the pond is behind each section: read from js/pond.js
+const SECTION_BG = vm.runInNewContext("(" + read("js/pond.js").match(/const SECTION_BG = (\{[\s\S]*?\n  \})/)[1] + ")");
+const must = (s, from, to) => { if (!s.includes(from)) throw new Error(`index.html no longer contains: ${from}`); return s.replace(from, () => to); };
+
+/* ---------- the Blog page's lists, written in so they don't need a script ---------- */
+const postsList = POSTS.map((p) => `
+        <li><a data-nav="blog/${p.slug}" href="/blog/${p.slug}">
+          <time datetime="${esc(p.date)}">${esc(p.dateLabel)}</time>
+          <div><span>${html(p.title)}</span>${p.summary ? `<p>${html(p.summary)}</p>` : ""}</div>
+        </a></li>`).join("");
+const { visited = [], REGION_ORDER = [], trips = [] } = sandbox.window.PLACES || {};
+const regions = [...new Set([...REGION_ORDER, ...visited.map((v) => v.region)])].filter((r) => visited.some((v) => v.region === r));
+const placesList = regions.map((r) => `
+        <dt>${html(r)}</dt><dd>${visited.filter((v) => v.region === r).sort((a, b) => a.name.localeCompare(b.name)).map((v) => {
+          const trip = trips.find((t) => (t.countries || []).includes(v.id));
+          return trip ? `<a data-nav="trip/${trip.slug}" href="/trip/${trip.slug}">${html(v.name)}</a>` : html(v.name);
+        }).join(", ")}</dd>`).join("");
+
+// the page as it stands in index.html, with just this section, showing
+function onlySection(src, page) {
+  const [first, sub] = page.path.split("/");
+  const route = page.post ? "post" : sub ? "trip" : first;
+  const fish = first === "trip" ? "blog" : first;
+  let kept = 0;
+  src = src.replace(/\n(?: *<!--(?:(?!-->)[\s\S])*-->\n)? *<article class="section[^"]*" data-route="([\w-]+)"[\s\S]*?<\/article>\n/g, (all, r) => {
+    if (r !== route) return "";
+    kept++;
+    return all.replace(/(<article [^>]*?) hidden>/, "$1>");
+  });
+  if (kept !== 1) throw new Error(`${page.path}: expected one "${route}" section, found ${kept}`);
+  src = must(src, '<body data-view="pond">', '<body data-view="section">');
+  src = must(src, '<main class="pond"', '<main class="pond away"');
+  src = must(src, '<div class="shore" id="shore" hidden>', '<div class="shore shown" id="shore">');
+  src = must(src, '<div class="shore__bg"', `<div class="shore__bg" style="--bgpos: ${SECTION_BG[fish]}"`);
+  // the menu shows where you are (it comes before the pond, so it's the first match)
+  src = must(src, `data-nav="${fish}">`, `data-nav="${fish}" aria-current="${page.path === fish ? "page" : "true"}">`);
+  if (route === "blog") {
+    src = must(src, 'id="posts-list">', `id="posts-list">${postsList}\n      `);
+    src = must(src, 'id="places-count">', `id="places-count">${visited.length}`);
+    src = must(src, 'id="places-list">', `id="places-list">${placesList}\n      `);
+  }
+  return src;
+}
 const generated = new Set();
 
 for (const page of PAGES) {
   const url = `${ORIGIN}/${page.path}/`;
   const up = "../".repeat(page.path.split("/").length);
-  let html = index
+  let html = onlySection(index, page)
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(page.title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(page.description)}`)
     .replace(/(<link rel="canonical" href=")[^"]*/, `$1${url}`)
@@ -113,8 +158,8 @@ for (const page of PAGES) {
   if (page.post) {
     html = html
       .replace('<meta property="og:type" content="website">', '<meta property="og:type" content="article">')
-      .replace(/<article class="section section--post" data-route="post" hidden><\/article>/,
-        `<article class="section section--post" data-route="post" data-slug="${page.post.slug}" hidden>
+      .replace(/<article class="section section--post" data-route="post"><\/article>/,
+        `<article class="section section--post" data-route="post" data-slug="${page.post.slug}">
       <div class="section__fish"><img src="${up}assets/fish-blog.webp" alt=""></div>
       ${page.post.article}
     </article>`);

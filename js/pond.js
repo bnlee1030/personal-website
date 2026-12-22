@@ -19,11 +19,12 @@
   const currentPath = () => PATHS
     ? location.pathname.slice(SITE.pathname.length).replace(/index\.html$/, "").replace(/\/$/, "")
     : location.hash.replace(/^#\/?/, "");
-  function go(path) {
-    if (!PATHS) { location.hash = `#/${path}`; return; }
+  let goingBack = false;
+  function go(path, back = false) {
+    if (!PATHS) { goingBack = back; location.hash = `#/${path}`; return; }
     if (currentPath() === path) return;
     history.pushState(null, "", href(path));
-    route(true);
+    route(true, back);
   }
   window.pondNav = { href, go, site: SITE };
 
@@ -52,7 +53,7 @@
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-nav]");
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault(); go(a.dataset.nav);
+    e.preventDefault(); go(a.dataset.nav, a.matches(".back, .eyebrow a"));
   });
 
   const body = document.body;
@@ -63,8 +64,8 @@
   const signature = document.getElementById("signature");
   const shore = document.getElementById("shore");
   const shoreBg = shore.querySelector(".shore__bg");
-  const sections = [...shore.querySelectorAll(".section")];
   const fishEls = [...stage.querySelectorAll(".fish")];
+  const menuLinks = [...document.querySelectorAll(".menu a")];
   const legendLinks = [...document.querySelectorAll(".legend a")];
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -74,7 +75,7 @@
     const len = Math.hypot(hx, hy);
     return [el.dataset.fish, {
       el, name: el.dataset.fish,
-      x: +cs.getPropertyValue("--x"), y: +cs.getPropertyValue("--y"),
+      left: +cs.getPropertyValue("--x"), top: +cs.getPropertyValue("--y"),
       w: +cs.getPropertyValue("--w"), h: +cs.getPropertyValue("--h"),
       hx: hx / len, hy: hy / len,
       alpha: null,
@@ -130,6 +131,7 @@
     const bgSrc = new URL(rotated ? "assets/background-nosig.webp" : "assets/background.webp", SITE).href;
     if (bgImg.src !== bgSrc) bgImg.src = bgSrc;
     signature.style.width = Math.round(112 * scale) + "px";
+    stage.classList.add("ready"); // css keeps the painting hidden until it is in place
   }
   addEventListener("resize", layout);
   layout();
@@ -160,7 +162,7 @@
   }
   function fishAt(p) {
     for (const f of hitOrder) {
-      const lx = p.x - f.x, ly = p.y - f.y;
+      const lx = p.x - f.left - f.x, ly = p.y - f.top - f.y; // f.x, f.y: where it has drifted to
       if (lx < 0 || ly < 0 || lx >= f.w || ly >= f.h) continue;
       if (!f.alpha || f.alpha === "box") return f;
       // look in a small neighbourhood so thin fins and tails are easy to hit
@@ -191,13 +193,13 @@
     const p = toPainting(e);
     const f = fishAt(p);
     light(f ? f.name : null);
-    if (finePointer) { cursor = p; setTargets(); kick(); }
+    if (finePointer) { cursor = p; setTargets(); }
     pond.style.cursor = f ? "pointer" : "";
   });
   pond.addEventListener("pointerleave", () => {
     if (busy) return;
     light(null);
-    cursor = null; setTargets(); kick();
+    cursor = null; setTargets();
   });
   pond.addEventListener("click", (e) => {
     if (busy || e.target.closest(".legend") || e.target.closest("a[data-nav]")) return; // keyboard: handled as a link
@@ -237,7 +239,7 @@
         const all = Object.values(fish);
         const f = all[Math.floor(Math.random() * all.length)];
         const p = Math.random() < 0.6
-          ? { x: f.x + f.w * (f.hx > 0 ? 0.97 : 0.05), y: f.y + f.h * 0.3 }
+          ? { x: f.head.x + f.x, y: f.head.y + f.y }
           : { x: 200 + Math.random() * 1500, y: 200 + Math.random() * 1000 };
         ripple(p.x + (Math.random() - .5) * 40, p.y + (Math.random() - .5) * 30, 0.6 + Math.random() * 0.5);
       }
@@ -245,162 +247,205 @@
     }, 3800 + Math.random() * 3500);
   })();
 
-  /* ---------- swimming ---------- */
-  // each fish's backbone, head to tail (painting px), for the swimming wave
+  /* ---------- how the fish move ----------
+     One small simulation runs every fish, resting or swimming, and js/swim.js
+     draws the result. The rule that makes it read as swimming: the tail drives
+     the fish. A fish covers about 0.7 of its length per tail beat, so the beat
+     speeds up and slows down with how fast it is really going. */
+  // each fish's backbone, head to tail (painting px)
   const SPINES = {
     about: [[1112,655],[1010,686],[880,714],[740,738],[600,752],[470,748],[360,722],[285,680],[225,612],[170,555],[110,505]],
     music: [[1158,428],[1240,438],[1340,470],[1440,520],[1525,585],[1580,665],[1600,755],[1590,840],[1565,915],[1545,975]],
     professional: [[1082,1075],[1010,1065],[920,1040],[830,1005],[760,962],[715,915],[690,872]],
     blog: [[848,362],[770,352],[680,346],[590,344],[510,340],[445,330]],
   };
-  // how far each tail sweeps side to side, as a fraction of body length
-  const TAIL_SWEEP = { about: .075, music: .075, professional: .05, blog: .045 };
-  // the curled carp bends along its spine instead: it uncurls as it swims and
-  // its tail beats past straight to the other side (js/swim-bend.js)
-  const BEND = { music: { straighten: .62, beat: .5 }, about: { straighten: .55, beat: .42 } };
-  const swimmers = {};
-  function swimmerFor(f) {
-    if (!(f.name in swimmers)) {
-      let sw = null;
-      if (BEND[f.name] && window.makeBendSwimmer) sw = window.makeBendSwimmer(f.el, SPINES[f.name], f, BEND[f.name]);
-      if (!sw && window.makeSwimmer && SPINES[f.name]) sw = window.makeSwimmer(f.el, SPINES[f.name], f, TAIL_SWEEP[f.name]);
-      swimmers[f.name] = sw;
-    }
-    return swimmers[f.name];
-  }
-  // ease the swimmer's tail-beat speed and strength from one value to another
-  function ramp(sw, from, to, ms, done) {
-    if (!sw) return done && done();
-    const t0 = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k);
-      sw.set(from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e);
-      k < 1 ? requestAnimationFrame(step) : done && done();
-    };
-    requestAnimationFrame(step);
-  }
-
-  // the water shimmer on the fish (an animated SVG filter) is redrawn every
-  // frame; pause it while a fish is swimming so the swim gets the whole frame
-  const waterFx = document.querySelector("svg.defs");
-  const shimmer = (on) => { try { on ? waterFx.unpauseAnimations() : waterFx.pauseAnimations(); } catch {} };
-
-  const swimAnims = new Map();
-  function swimOff(f) {
-    const d = 2600;
-    shimmer(false);
-    f.el.classList.add("swimming");
-    const sw = swimmerFor(f);
-    if (sw) {
-      sw.set(1.4, 0); sw.start();            // starts from the painted pose
-      ramp(sw, [1.4, 0], [3.4, 1], 1000);    // beats faster and harder as it speeds up
-    }
-    const a = f.el.animate([
-      { transform: "translate(0,0)", opacity: 1 },
-      { opacity: 1, offset: .72 },
-      { transform: `translate(${f.hx * d}px, ${f.hy * d}px)`, opacity: 0 },
-    ], { duration: 1750, easing: "cubic-bezier(.55,0,.8,.5)", fill: "forwards" });
-    a.finished.then(() => sw && sw.pause()).catch(() => {});
-    swimAnims.set(f.name, a);
-    // the others flinch away a little
-    Object.values(fish).forEach((o) => {
-      if (o === f) return;
-      const dx = (o.x + o.w / 2) - (f.x + f.w / 2), dy = (o.y + o.h / 2) - (f.y + f.h / 2);
-      const l = Math.hypot(dx, dy) || 1;
-      o.el.animate([
-        { transform: "translate(0,0)" },
-        { transform: `translate(${dx / l * 18}px, ${dy / l * 18}px)`, offset: 0.3 },
-        { transform: "translate(0,0)" },
-      ], { duration: 1800, easing: "ease-out" });
-    });
-    ripple(f.x + f.w / 2, f.y + f.h / 2, 1.6);
-    return a.finished;
-  }
-  function swimIn(f) {
-    const a = swimAnims.get(f.name);
-    if (a) a.cancel();
-    swimAnims.delete(f.name);
-    f.el.classList.remove("swimming");
-    const sw = swimmerFor(f);
-    if (reduceMotion) { sw && sw.stop(); return; }
-    const d = 900, ms = 2000;
-    shimmer(false);
-    if (sw) {
-      sw.set(3, 1); sw.start();
-      // slow the tail as it glides home, then settle back into the painting
-      ramp(sw, [3, 1], [.9, 0], ms + 250, () => { sw.stop(); shimmer(true); });
-    } else setTimeout(() => shimmer(true), ms);
-    f.el.animate([
-      { transform: `translate(${-f.hx * d}px, ${-f.hy * d}px)`, opacity: 0 },
-      { opacity: 1, offset: 0.35 },
-      { transform: "translate(0,0)", opacity: 1 },
-    ], { duration: ms, easing: "cubic-bezier(.2,.7,.25,1)" });
-  }
-
-  /* ---------- the fish notice you ----------
-     A fish near the cursor turns its head a degree or two toward it and
-     edges a few pixels closer. Clicking the water nearby makes it dart away
-     a little, then settle back. Movement is a damped spring, so it eases in
-     and out; nothing is 3D, it's all flat shifts and tiny turns. */
-  const NOTICE_RADIUS = 520;   // painting px
-  const LEAN = 14;             // furthest a fish edges toward you, painting px
-  const TURN = 2.2;            // furthest it turns, degrees
+  // straighten: how much of the painted curl relaxes at full speed
+  // arc: how far the fish turns over its swim away (radians, + = clockwise)
+  const STYLE = {
+    about: { straighten: .6, arc: -.3 }, music: { straighten: .65, arc: .35 },
+    professional: { straighten: .5, arc: -.4 }, blog: { straighten: .3, arc: .3 },
+  };
+  const STRIDE = .7;          // body lengths per tail beat
+  const NOTICE_RADIUS = 520;  // painting px: how near the cursor must be
+  const LEAN = 14;            // furthest a fish edges toward you, painting px
+  const COIL = .2;            // seconds a startled fish coils before it kicks off
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const motion = Object.values(fish).map((f) => {
-    const cs = f.el.style;
-    return {
-      f, sway: f.el.querySelector(".fish__sway"),
-      head: {
-        x: f.x + f.w * parseFloat(cs.getPropertyValue("--px")) / 100,
-        y: f.y + f.h * parseFloat(cs.getPropertyValue("--py")) / 100,
-      },
-      x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0, tx: 0, ty: 0, tr: 0,
-    };
-  });
-  let cursor = null, rafId = 0;
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const toward = (from, to, dt, tau) => to + (from - to) * Math.exp(-dt / tau);
 
+  const newPose = () => ({ phase: Math.random() * 6.28, finPhase: Math.random() * 6.28, amp: 0, relax: 0, bend: 0, fin: 0, time: Math.random() * 100, water: 0 });
+  const spineLength = (P) => P.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);
+  Object.values(fish).forEach((f) => Object.assign(f, {
+    sway: f.el.querySelector(".fish__sway"), img: f.el.querySelector("img"),
+    head: { x: SPINES[f.name][0][0], y: SPINES[f.name][0][1] },
+    len: spineLength(SPINES[f.name]),
+    sw: undefined, pose: newPose(), seed: Math.random() * 100,
+    x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, look: 0, lookTo: 0, // small moves around its place
+    stir: 0, nextStir: 2 + Math.random() * 8,                   // bursts of activity
+    trip: null,                                                 // swimming away or home
+  }));
+
+  const makeFor = (f, img, holder) => window.makeSwimmer &&
+    window.makeSwimmer(img, holder, SPINES[f.name], { x: f.left, y: f.top, w: f.w, h: f.h }, { heading: [f.hx, f.hy], straighten: STYLE[f.name].straighten }) || null;
+  function bringToLife(f) {
+    if (f.sw !== undefined || reduceMotion || !f.img.naturalWidth) return;
+    f.sw = makeFor(f, f.img, f.sway);
+    if (f.sw) { f.sw.draw({ ...f.pose, water: 0 }); f.el.classList.add("alive"); }
+  }
+
+  // smooth wandering value between -1 and 1
+  const wander = (t) => (Math.sin(t) + Math.sin(t * 1.618 + 2) + Math.sin(t * .414 + 5)) / 3;
+
+  function moveBody(q, dt, t, f, speed, stir, extraBend) {
+    // resting carp still scull gently, more at some moments than others
+    const restBeat = .34 * Math.pow(1000 / f.len, .35);
+    const effort = clamp(speed / (1.4 * f.len));
+    const rest = .2 + .08 * wander(t * .5 + f.seed);
+    const amp = Math.max(rest + stir * .4, .25 + effort * .75 * (speed > 1 ? 1 : 0));
+    q.amp = toward(q.amp, amp, dt, amp > q.amp ? .12 : .5);
+    q.phase += dt * 6.2832 * (restBeat + stir * .9 + speed / (STRIDE * f.len));
+    q.relax = toward(q.relax, Math.max(effort, .07 + .07 * wander(t * .3 + f.seed + 9)), dt, .28);
+    q.bend = toward(q.bend, .1 * wander(t * .37 + f.seed + 4) + extraBend, dt, .09);
+    // front fins row when it hovers and fold back against the body at speed
+    q.fin = toward(q.fin, .75 * (1 - effort) + stir * .5, dt, .3);
+    q.finPhase += dt * 6.2832 * (.5 + .25 * wander(t * .6 + f.seed) + stir);
+    q.time += dt;
+    q.water = toward(q.water, 1.1, dt, 1);
+  }
+
+  // where a fish is after travelling q px along a gentle arc (q < 0: before home)
+  function onArc(f, q, curve) {
+    const turn = curve * q, half = turn / 2;
+    const reach = Math.abs(half) < 1e-4 ? q : q * Math.sin(half) / half;
+    const c = Math.cos(half), s = Math.sin(half);
+    return { x: reach * (f.hx * c - f.hy * s), y: reach * (f.hx * s + f.hy * c), turn };
+  }
+
+  function updateFish(f, dt, t) {
+    let speed = 0, bend = 0, x, y, turn = 0, fade = 1;
+    const trip = f.trip;
+    if (trip) {
+      trip.t += dt;
+      const side = Math.sign(trip.curve), before = trip.q;
+      if (trip.away) {
+        // coil into a C, snap back the other way, then drive off
+        const k = trip.t - COIL, top = 1000 + f.len;
+        trip.q = k <= 0 ? -.015 * f.len * ease(trip.t / COIL) : -.015 * f.len + top * (k - .22 * (1 - Math.exp(-k / .22)));
+        bend = side * (k <= 0 ? 1.15 * ease(trip.t / (COIL * .8)) : -.75 * Math.exp(-k / .1) + .3);
+        fade = 1 - ease((trip.t - 1.15) / .5);
+        if (trip.t > 1.7) { f.away = true; trip.done(); }
+      } else {
+        // arrive fast, then glide in and settle
+        const u = clamp(trip.t / 2.4);
+        trip.q = -1000 * Math.pow(1 - u, 3);
+        bend = side * .3 * (1 - u);
+        fade = ease(trip.t / .5);
+        if (u === 1) { f.trip = null; f.el.classList.remove("swimming"); f.vx = f.vy = 0; }
+      }
+      speed = Math.max(0, (trip.q - before) / Math.max(dt, .001));
+      ({ x, y, turn } = onArc(f, trip.q, trip.curve));
+      // each stroke gives a small push, so it surges rather than slides
+      const push = Math.sin(2 * f.pose.phase) * .006 * f.len * clamp(speed / f.len);
+      x += f.x + f.hx * push; y += f.y + f.hy * push; // it sets off from wherever it had drifted to
+    } else {
+      // now and then it gives a lazy stroke or two and noses forward
+      f.nextStir -= dt;
+      if (f.nextStir < 0) {
+        f.nextStir = 6 + Math.random() * 9;
+        const k = 50 + Math.random() * 60;
+        f.vx += f.hx * k; f.vy += f.hy * k; f.stir = Math.max(f.stir, .5 + Math.random() * .3);
+      }
+      // held loosely in place, as if by the water: a damped spring
+      const tx = f.tx + 7 * wander(t * .23 + f.seed + 1), ty = f.ty + 5 * wander(t * .29 + f.seed + 7);
+      f.vx += ((tx - f.x) * 9 - f.vx * 4.2) * dt; f.vy += ((ty - f.y) * 9 - f.vy * 4.2) * dt;
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      x = f.x; y = f.y;
+      speed = Math.max(0, f.vx * f.hx + f.vy * f.hy) * .8;
+    }
+    f.stir = toward(f.stir, 0, dt, .8);
+    f.look = toward(f.look, f.lookTo, dt, .45);
+    if (!trip) bend += f.look * .42; // it curves its body to look at you
+    moveBody(f.pose, dt, t, f, speed, f.stir, bend);
+    if (f.sw && f.sw.lost) { f.sw = null; f.el.classList.remove("alive"); }
+    f.sway.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+    f.sway.style.rotate = `${(turn + f.look * .02).toFixed(4)}rad`;
+    f.sway.style.opacity = fade === 1 ? "" : fade.toFixed(3);
+    if (f.sw) f.sw.draw(f.pose);
+  }
+
+  // the small fish at the top of a section page swims the same way
+  const guests = {};  // one drawing per fish, moved to whichever page is showing
+  let guest = null;
+  function updateGuest(dt, t) {
+    const holder = guest.sec.querySelector(".section__fish"), img = holder && holder.querySelector("img");
+    if (!img || !img.complete || !img.naturalWidth) return;
+    const f = guest.f;
+    if (guests[f.name] === undefined) guests[f.name] = makeFor(f, img, holder);
+    const sw = guests[f.name];
+    holder.classList.toggle("alive", !!sw && !sw.lost);
+    if (!sw || sw.lost) return;
+    sw.attach(holder); // a page that is filled in late replaces its picture
+    guest.t += dt;
+    moveBody(guest.pose, dt, t, f, 1.6 * f.len * Math.pow(1 - clamp(guest.t / 1.7), 2), 0, 0);
+    sw.draw(guest.pose);
+  }
+
+  let cursor = null, rafId = 0, lastFrame = 0, clock = 0;
+  function frame(now) {
+    const dt = Math.min(.05, (now - (lastFrame || now)) / 1000); lastFrame = now; clock += dt;
+    const pondOn = !pond.classList.contains("away");
+    for (const f of Object.values(fish)) if (pondOn || (f.trip && !f.away)) updateFish(f, dt, clock);
+    if (guest) updateGuest(dt, clock);
+    rafId = requestAnimationFrame(frame);
+  }
+  if (!reduceMotion) rafId = requestAnimationFrame(frame);
+
+  /* a fish near the cursor curves toward it and edges a few pixels closer */
   function setTargets() {
-    for (const m of motion) {
-      m.tx = m.ty = m.tr = 0;
+    for (const f of Object.values(fish)) {
+      f.tx = f.ty = f.lookTo = 0;
       if (!cursor) continue;
-      const dx = cursor.x - m.head.x, dy = cursor.y - m.head.y;
-      const d = Math.hypot(dx, dy);
+      const dx = cursor.x - f.head.x, dy = cursor.y - f.head.y, d = Math.hypot(dx, dy);
       if (d > NOTICE_RADIUS || d < 1) continue;
       const pull = Math.sin((1 - d / NOTICE_RADIUS) * Math.PI / 2); // strongest close by
-      m.tx = dx / d * LEAN * pull;
-      m.ty = dy / d * LEAN * pull;
-      // turn toward the cursor: sign of the angle between heading and cursor
-      const cross = m.f.hx * dy - m.f.hy * dx, dot = m.f.hx * dx + m.f.hy * dy;
-      const ang = Math.atan2(cross, dot); // -pi..pi
-      m.tr = Math.max(-1, Math.min(1, ang / (Math.PI / 2))) * TURN * pull;
+      f.tx = dx / d * LEAN * pull; f.ty = dy / d * LEAN * pull;
+      const ang = Math.atan2(f.hx * dy - f.hy * dx, f.hx * dx + f.hy * dy); // heading -> cursor
+      f.lookTo = clamp(ang / (Math.PI / 2), -1, 1) * pull;
     }
   }
-  function startle(p) {
-    for (const m of motion) {
-      const dx = m.head.x - p.x, dy = m.head.y - p.y, d = Math.hypot(dx, dy);
-      if (d > 600 || d < 1) continue;
-      const k = (1 - d / 600) * 9;
-      m.vx += dx / d * k; m.vy += dy / d * k;
-      m.vr += (Math.random() - .5) * k * .4;
+  /* a splash nearby: they dart off a little with a few quick beats, then settle */
+  function startle(p, except) {
+    for (const f of Object.values(fish)) {
+      if (f === except) continue;
+      const dx = f.head.x - p.x, dy = f.head.y - p.y, d = Math.hypot(dx, dy);
+      if (d > 700 || d < 1) continue;
+      const k = 1 - d / 700;
+      f.vx += dx / d * k * 170 + f.hx * k * 90; f.vy += dy / d * k * 170 + f.hy * k * 90;
+      f.stir = Math.max(f.stir, .3 + k);
+      f.pose.bend += (f.hx * dy - f.hy * dx > 0 ? 1 : -1) * k * .5;
     }
-    kick();
   }
-  function step() {
-    let moving = false;
-    for (const m of motion) {
-      // damped spring toward the target
-      m.vx = (m.vx + (m.tx - m.x) * 0.018) * 0.9;
-      m.vy = (m.vy + (m.ty - m.y) * 0.018) * 0.9;
-      m.vr = (m.vr + (m.tr - m.r) * 0.018) * 0.9;
-      m.x += m.vx; m.y += m.vy; m.r += m.vr;
-      if (Math.abs(m.vx) + Math.abs(m.vy) + Math.abs(m.vr) > 0.003 ||
-          Math.abs(m.tx - m.x) + Math.abs(m.ty - m.y) > 0.05) moving = true;
-      m.sway.style.translate = `${m.x.toFixed(2)}px ${m.y.toFixed(2)}px`;
-      m.sway.style.rotate = `${m.r.toFixed(3)}deg`;
-    }
-    rafId = moving ? requestAnimationFrame(step) : 0;
+
+  function swimOff(f) {
+    bringToLife(f);
+    f.el.classList.add("swimming");
+    f.away = false;
+    ripple(f.x + f.head.x, f.y + f.head.y, 1.2);
+    setTimeout(() => { // the kick itself stirs the water behind it, and the others feel it
+      const tail = SPINES[f.name].at(-1);
+      ripple(tail[0], tail[1], 1.7); startle({ x: tail[0], y: tail[1] }, f);
+    }, COIL * 1000);
+    return new Promise((done) => { f.trip = { away: true, t: 0, q: 0, curve: STYLE[f.name].arc / 1800, done }; });
   }
-  function kick() { if (!rafId && !reduceMotion) rafId = requestAnimationFrame(step); }
+  function swimIn(f) {
+    f.away = false;
+    f.x = f.y = f.vx = f.vy = 0;
+    if (reduceMotion) return;
+    f.el.classList.add("swimming");
+    Object.assign(f.pose, { amp: 1, relax: 1 });
+    f.trip = { away: false, t: 0, q: -1000, curve: -STYLE[f.name].arc / 1800 };
+  }
 
   /* ---------- views ---------- */
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -408,42 +453,75 @@
   let parentOf = null; // for a page inside a section (a trip), that section
   const backLink = document.querySelector(".back");
   let leftBy = null;  // fish that swam off
+  let turnNo = 0;     // a newer click replaces a page change still under way
+
+  // index.html holds every section. A section's own page holds only that
+  // section, so the first move to another one fetches the rest from there.
+  const section = (page) => shore.querySelector(`.section[data-route="${page}"]`);
+  const wireEmail = (root) => root.querySelectorAll("a.email").forEach((a) => { a.href = `mailto:${a.dataset.u}@${a.dataset.d}`; });
+  let rest = null;
+  const loadSections = () => (rest ||= fetch(new URL("index.html", SITE))
+    .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+    .then((html) => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      doc.querySelectorAll("#shore > .section").forEach((sec) => {
+        if (section(sec.dataset.route)) return;
+        for (const [sel, attr] of [["img[src]", "src"], ["a[href]:not([data-nav])", "href"]])
+          sec.querySelectorAll(sel).forEach((el) => el.setAttribute(attr, new URL(el.getAttribute(attr), SITE).href));
+        wireEmail(sec); wireLinks(sec);
+        sec.hidden = true;
+        shore.appendChild(document.importNode(sec, true));
+      });
+    })
+    .catch((e) => { rest = null; throw e; }));
 
   // name: which fish/section; page: which article to show (defaults to the
-  // section's own); sub: extra detail, e.g. the trip slug for a trip page
-  async function showSection(name, animate, page = name, sub = "") {
-    const f = fish[name];
+  // section's own); sub: extra detail, e.g. the trip slug for a trip page;
+  // top: how far down the page to start
+  async function showSection(name, animate, page = name, sub = "", top = 0) {
+    const f = fish[name], turn = ++turnNo, stale = () => turn !== turnNo;
+    const ready = section(page) ? null : loadSections().then(() => true, () => false);
     busy = true;
-    cursor = null; setTargets(); kick();
-    if (animate && current === null && !reduceMotion) {
+    cursor = null; setTargets();
+    if (animate && current === null && !reduceMotion && !body.classList.contains("leaving")) {
       body.classList.add("leaving");
       light(name);
       leftBy = f;
-      await Promise.race([swimOff(f), wait(700)]);
+      await Promise.race([swimOff(f), wait(850)]); if (stale()) return;
       const sh = screenHeading(f);
       pond.style.transform = `translate(${-sh.x * 6}vw, ${-sh.y * 6}vh) scale(1.03)`;
       pond.classList.add("away");
-      await wait(450);
+      await wait(400); if (stale()) return;
     } else {
       pond.classList.add("away");
-      if (current !== null) { shore.classList.remove("shown"); await wait(350); }
+      if (current !== null) { shore.classList.remove("shown"); await wait(350); if (stale()) return; }
+    }
+    if (ready) {
+      const ok = await ready; if (stale()) return;
+      if (!ok) { location.reload(); return; } // offline or blocked: let the browser open the page itself
     }
 
     // let other scripts fill the page in before it appears (js/places.js)
     document.dispatchEvent(new CustomEvent("section:show", { detail: { name, page, sub } }));
-    sections.forEach((s) => (s.hidden = s.dataset.route !== page));
-    const sec = sections.find((s) => s.dataset.route === page);
+    shore.querySelectorAll(".section").forEach((s) => (s.hidden = s.dataset.route !== page));
+    const sec = section(page);
     backLink.dataset.nav = page === name ? "" : name;
     backLink.href = href(backLink.dataset.nav);
+    menuLinks.forEach((a) => {
+      if (a.dataset.nav !== name) a.removeAttribute("aria-current");
+      else a.setAttribute("aria-current", page === name ? "page" : "true");
+    });
     const dir = screenHeading(f);
     sec.style.setProperty("--in", f.hx > 0 ? -1 : 1);
     shoreBg.style.setProperty("--bgpos", SECTION_BG[name] || "50% 50%");
     shoreBg.style.setProperty("--bgx", dir.x * 80 + "px");
     shoreBg.style.setProperty("--bgy", dir.y * 80 + "px");
+    const firstPage = shore.classList.contains("shown"); // already on screen when the site opened here
     shore.hidden = false;
-    shore.scrollTop = 0;
+    if (!firstPage) shore.scrollTop = top;
     shore.getBoundingClientRect(); // commit start state before transitioning
     shore.classList.add("shown");
+    guest = { f, sec, t: 0, pose: { ...newPose(), amp: firstPage ? 0 : .8 } };
     body.dataset.view = "section";
     body.classList.remove("leaving");
     light(null);
@@ -457,52 +535,71 @@
   }
 
   async function showPond(animate) {
-    if (current === null) return;
+    if (current === null && !busy) return;
+    const turn = ++turnNo, stale = () => turn !== turnNo;
     busy = true;
     shore.classList.remove("shown");
-    await wait(animate ? 450 : 0);
+    await wait(animate && current !== null ? 450 : 0); if (stale()) return;
     shore.hidden = true;
+    guest = null;
     pond.style.transform = "";
     pond.classList.remove("away");
+    body.classList.remove("leaving");
     body.dataset.view = "pond";
+    light(null);
     if (leftBy) swimIn(leftBy);
     leftBy = null;
     current = null;
     document.title = SITE_TITLE;
-    await wait(animate ? 600 : 0);
+    wakeFish();
+    await wait(animate ? 600 : 0); if (stale()) return;
     busy = false;
   }
 
-  function route(animate) {
+  /* going back returns you to where you were on the page; following a link
+     starts the new page at the top */
+  const places = new Map(); // address -> how far down it was scrolled
+  let shownPath = null;
+  function route(animate, back = false) {
     const name = currentPath();
+    if (shownPath !== null && !shore.hidden) places.set(shownPath, shore.scrollTop);
+    shownPath = name;
+    const top = back ? places.get(name) || 0 : 0;
     count({ path: "/" + name });
     const trip = name.match(/^trip\/([\w-]+)$/);
     const post = name.match(/^blog\/([\w-]+)$/);
-    if (fish[name]) showSection(name, animate);
-    else if (trip) showSection("blog", animate, "trip", trip[1]);
-    else if (post) showSection("blog", animate, "post", post[1]);
+    if (fish[name]) showSection(name, animate, name, "", top);
+    else if (trip) showSection("blog", animate, "trip", trip[1], top);
+    else if (post) showSection("blog", animate, "post", post[1], top);
     else showPond(animate);
   }
-  addEventListener(PATHS ? "popstate" : "hashchange", () => route(true));
+  addEventListener(PATHS ? "popstate" : "hashchange", () => { route(true, PATHS || goingBack); goingBack = false; });
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && current !== null) go(parentOf || "");
+    if (e.key === "Escape" && current !== null) go(parentOf || "", true);
   });
   wireLinks();
   // email links are put together here, so the address isn't sitting in the
   // page source for spam bots to collect
-  document.querySelectorAll("a.email").forEach((a) => { a.href = `mailto:${a.dataset.u}@${a.dataset.d}`; });
+  wireEmail(document);
   route(false);
 
-  // Build each fish's swim ahead of time, one per idle moment after the page
-  // has loaded, so clicking a fish never waits on setup (that wait was the
-  // stutter at the start of a swim).
-  addEventListener("load", () => {
-    const queue = Object.values(fish);
+  // Bring the fish to life one per idle moment once the page has loaded, so
+  // clicking one never waits on setup.
+  let waking = false;
+  function wakeFish() {
+    if (waking || document.readyState !== "complete" || pond.classList.contains("away")) return;
+    waking = true;
+    const queue = Object.values(fish).filter((f) => f.sw === undefined);
     const next = () => {
-      const f = queue.shift(); if (!f) return;
-      const sw = swimmerFor(f); if (sw && sw.prepare && current === null) sw.prepare();
-      setTimeout(next, 60); // a short breather between fish keeps the page responsive
+      const f = queue.shift(); if (!f) { waking = false; return; }
+      bringToLife(f);
+      setTimeout(next, 60);
     };
-    setTimeout(next, 300);
-  });
+    setTimeout(next, 200);
+  }
+  addEventListener("load", () => setTimeout(() => {
+    wakeFish();
+    // on a section's own page, have the others ready before a click
+    if (!section("about") || !section("music")) loadSections().catch(() => {});
+  }, 0));
 })();

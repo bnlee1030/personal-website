@@ -19,25 +19,16 @@
   <link rel="apple-touch-icon" href="assets/favicon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/background.webp" media="(min-aspect-ratio: 3/4)">
   <link rel="preload" as="image" href="assets/background-nosig.webp" media="(max-aspect-ratio: 3/4)">
   <link rel="stylesheet" href="css/style.css">
+  <noscript><style>.stage { opacity: 1; --s: .7; }</style></noscript>
 </head>
 <body data-view="pond">
   <!-- set the evening look before the first paint (js/pond.js keeps it up to date) -->
   <script>(function(){var m=new URLSearchParams(location.search).get("mode"),h=new Date().getHours();
     if(m?m==="evening":(h>=19||h<6))document.body.classList.add("evening");})();</script>
-
-  <!-- Water ripple used on the fish. Kept tiny so it stays cheap. -->
-  <svg class="defs" aria-hidden="true" width="0" height="0">
-    <filter id="water" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="1" seed="3" result="n">
-        <animate attributeName="baseFrequency" dur="14s" values="0.006 0.018;0.008 0.022;0.006 0.018" repeatCount="indefinite"/>
-      </feTurbulence>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </svg>
 
   <header class="mark">
     <a href="/" data-nav="" class="mark__link" aria-label="Brendan Lee, home">
@@ -45,6 +36,16 @@
       <span class="mark__name">Brendan Lee</span>
     </a>
   </header>
+
+  <!-- the section menu at the top of every page but the pond -->
+  <nav class="menu" aria-label="Main menu">
+    <ul>
+      <li><a href="/about" data-nav="about">About me</a></li>
+      <li><a href="/blog" data-nav="blog">Blog</a></li>
+      <li><a href="/music" data-nav="music">Music</a></li>
+      <li><a href="/professional" data-nav="professional">Professional</a></li>
+    </ul>
+  </nav>
 
   <!-- ============ THE POND (home) ============ -->
   <main class="pond" id="pond" aria-label="Home">
@@ -111,13 +112,13 @@
       <div class="section__fish"><img src="assets/fish-blog.webp" alt=""></div>
       <h1>Blog</h1>
 
-      <p class="eyebrow">Places</p>
+      <h2>Writing</h2>
+      <ol class="posts" id="posts-list"></ol>
+
+      <h2>Places</h2>
       <p class="count"><b id="places-count"></b> countries visited so far</p>
       <div class="map" id="map" role="img" aria-label="World map of the countries I’ve visited, listed below"></div>
       <dl class="places-list" id="places-list"></dl>
-
-      <h2>Writing</h2>
-      <ol class="posts" id="posts-list"></ol>
     </article>
 
     <!-- a single blog post; filled in by js/posts.js (posts/<slug>.html) -->
@@ -212,15 +213,14 @@
       </div>
     </article>
 
-    <a class="back" href="/" data-nav="">Back</a>
   </div>
+  <a class="back" href="/" data-nav="">Back</a>
 
   <script src="js/posts-data.js"></script>
   <script src="js/posts.js"></script>
   <script src="js/places-data.js"></script>
   <script src="js/places.js"></script>
   <script src="js/swim.js"></script>
-  <script src="js/swim-bend.js"></script>
   <script src="js/pond.js"></script>
 </body>
 </html>
