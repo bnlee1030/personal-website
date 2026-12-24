@@ -26,10 +26,6 @@
   <noscript><style>.stage { opacity: 1; --s: .7; }</style></noscript>
 </head>
 <body data-view="pond">
-  <!-- set the evening look before the first paint (js/pond.js keeps it up to date) -->
-  <script>(function(){var m=new URLSearchParams(location.search).get("mode"),h=new Date().getHours();
-    if(m?m==="evening":(h>=19||h<6))document.body.classList.add("evening");})();</script>
-
   <header class="mark">
     <a href="/" data-nav="" class="mark__link" aria-label="Brendan Lee, home">
       <img class="seal" src="assets/stamp.webp" alt="" width="36" height="36">

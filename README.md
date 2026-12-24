@@ -96,10 +96,6 @@ Below the writing, the Blog page has an ink-wash world map of the countries visi
 - **Add a trip page:** add an entry to `trips` in the same file (there's a commented example). Its countries become clickable on the map and in the list, and the trip gets a page at `#/trip/<slug>`. Put photos in `assets/trips/<slug>/`.
 - **Country shapes:** `assets/world.json`, built from Natural Earth data by `tools/map/build-map.mjs` (`npm install --prefix tools/map && node tools/map/build-map.mjs`). Only needed if the map's look or projection changes.
 
-## Evening
-
-From 7pm to 6am (the visitor's own clock) the pond is moonlit: the painting is dimmed and cooled and the text turns light. Add `?mode=evening` or `?mode=day` to the address to see either look at any time.
-
 ## Publishing
 
 The site is served by GitHub Pages at https://bnlee.com (the `CNAME` file holds the domain). DNS is at Namecheap:
