@@ -147,7 +147,18 @@ const table = (pts, x) => {
   return pts.at(-1)[1];
 };
 
-function bodyGeometry(F, width) {
+// The painted fish are tilted toward the viewer, which puts their eyes low on
+// the cheek. On a solid body that is underneath, so the paint of the head is
+// slid up until the eye sits just above the middle of the side.
+const EYES = { dark: [113, 257], blue: [165, 285], gold: [245, 283], pale: [168, 258] }, EYE_AT = .14; // strip px
+function liftFace(F, eye) {
+  const [ex, ey] = eye, x0 = F.top[0][0], t = table(F.top, ex), b = table(F.bot, ex);
+  const shift = Math.max(-.48, ((t + b) / 2 - ey) / ((b - t) / 2) - EYE_AT);
+  return (x, w) => w + shift * (1 - w * w) * smooth(x0, ex - 25, x) * (1 - smooth(ex + 40, ex + 230, x));
+}
+
+function bodyGeometry(F, width, eye) {
+  const lift = liftFace(F, eye);
   const x0 = F.top[0][0], x1 = F.top.at(-1)[0], COLS = 72, RING = 28, pos = [], nor = [], uv = [], idx = [];
   const y0 = (table(F.top, x1) + table(F.bot, x1)) / 2;
   for (let i = 0; i <= COLS; i++) {
@@ -162,7 +173,7 @@ function bodyGeometry(F, width) {
       nor.push(0, 0, 0);
       // half projected flat, half wrapped: scales carry on over the back
       const arc = 1 - 2 * Math.abs(wrap(a)) / Math.PI;
-      uv.push(x / TEXW, (mid - (.55 * up + .45 * arc) * hh * .97) / TEXH);
+      uv.push(x / TEXW, (mid - lift(x, .55 * up + .45 * arc) * hh * .97) / TEXH);
       if (i < COLS && k < RING) { const p = i * (RING + 1) + k, q = p + RING + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }
     }
   }
@@ -499,7 +510,7 @@ document.addEventListener("fullscreenchange", () => { fullBtn.textContent = docu
   const models = {};
   await Promise.all(Object.entries(T.fish).map(async ([name, F]) => {
     const [bodyMap, finMap] = await Promise.all([texture(F.body), texture(F.fins)]);
-    const body = bodyGeometry(F, KINDS[name].width); models[name] = { body, end: along(F.top.at(-1)[0]), fins: finGeometry(F, body), bodyMap, finMap };
+    const body = bodyGeometry(F, KINDS[name].width, EYES[name]); models[name] = { body, end: along(F.top.at(-1)[0]), fins: finGeometry(F, body), bodyMap, finMap };
   }));
   const [leaf, sign] = await Promise.all([texture(T.leaves), texture(T.signature)]);
 
