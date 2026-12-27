@@ -109,3 +109,7 @@ The site is served by GitHub Pages at https://bnlee.com (the `CNAME` file holds 
 | CNAME | www | bnlee1030.github.io. |
 
 `assets/og.jpg` is the preview image shown when the link is shared.
+
+## Inside the pond (experiment, not on the site)
+
+`experiments/pond-3d/` is the painting as a 3D place you can look around in: open its `index.html` through the local server. Nothing on the site links to it and it isn't in the sitemap, but once it is on the `main` branch anyone with the address could open it. `pond3d.js` is the scene; `build_textures.py` uncurls the painted fish and cuts out the leaves (from `assets/`) into `textures.js`; `three.min.js` is three.js r160.

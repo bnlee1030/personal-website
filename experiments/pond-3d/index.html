@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the pond</title>
+<meta name="claude:search" content="An immersive 3D ink-painting pond seen from underwater. Drag to look around in every direction, scroll or use the keys to drift, tap a carp to startle it, and tap the water to draw the fish over. Dark and golden koi swim among brush-painted leaves on pale paper. A calm virtual aquarium in the style of a Chinese ink wash painting.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #dad1c3; --ink: #26303a; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); overflow: hidden; font: 500 18px/1.4 "Cormorant Garamond", "Iowan Old Style", Palatino, Georgia, serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; opacity: 0; transition: opacity 1.6s ease; }
+canvas.on { opacity: 1; }
+canvas.held { cursor: grabbing; }
+canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+#hint { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: max-content; max-width: min(88vw, 480px); padding: 6px 26px; background: radial-gradient(closest-side, rgba(218, 209, 195, .85), rgba(218, 209, 195, 0)); margin: 0; text-align: center; font-size: 21px; text-wrap: balance; pointer-events: none; transition: opacity 1.2s ease; text-shadow: 0 0 10px var(--paper), 0 0 22px var(--paper); }
+#hint.gone { opacity: 0; }
+nav { position: fixed; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+button { pointer-events: auto; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgba(228, 221, 209, .72); color: inherit; font: inherit; cursor: pointer; }
+button:hover { background: #ece6db; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { canvas, #hint { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" role="img" aria-label="Inside an ink-painted pond: carp swim all around you among floating leaves. Arrow keys look around; W, A, S and D drift."></canvas>
+<p id="hint">Filling the pond…</p>
+<nav><button id="still" type="button">Still the water</button><button id="full" type="button">Full screen</button></nav>
+<script src="three.min.js"></script>
+<script src="textures.js"></script>
+<script src="pond3d.js"></script>
+</body>
+</html>
